@@ -1102,19 +1102,54 @@
         toast('Error render data: ' + err.message);
       }
     }
-    function reloadDatabase(notify) {
-      if (typeof google !== 'undefined' && google.script && google.script.run) {
-        google.script.run
-          .withSuccessHandler(res => applyData(res, notify))
-          .withFailureHandler(err => {
-            console.error(err);
-            document.getElementById('db-status').textContent = 'Gagal Koneksi';
-            toast('Error Sheets: ' + (err && err.message ? err.message : err));
-          })
-          .getDashboardData();
-        google.script.run.withSuccessHandler(url => { if (url) document.getElementById('admin-link').href = url + '?page=admin'; }).getWebAppUrl();
+   const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycb.../exec';
+
+function reloadDatabase(notify) {
+  if (typeof google !== 'undefined' && google.script && google.script.run) {
+    google.script.run
+      .withSuccessHandler(res => applyData(res, notify))
+      .withFailureHandler(err => {
+        console.error(err);
+        const st = document.getElementById('db-status');
+        if (st) st.textContent = 'Gagal Koneksi';
+        toast('Error Sheets: ' + (err && err.message ? err.message : err));
+      })
+      .getDashboardData();
+    google.script.run
+      .withSuccessHandler(url => {
+        if (url) document.getElementById('admin-link').href = url + '?page=admin';
+      })
+      .getWebAppUrl();
+    return;
+  }
+
+  if (!GAS_WEBAPP_URL) {
+    toast('GAS_WEBAPP_URL belum diisi.');
+    return;
+  }
+
+  const sep = GAS_WEBAPP_URL.includes('?') ? '&' : '?';
+  fetch(`${GAS_WEBAPP_URL}${sep}action=dashboard&_t=${Date.now()}`, { cache: 'no-store' })
+    .then(r => {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    })
+    .then(res => {
+      applyData(res, notify);
+      const adminLink = document.getElementById('admin-link');
+      if (adminLink) adminLink.href = `${GAS_WEBAPP_URL}?page=admin`;
+    })
+    .catch(err => {
+      console.error('Fetch Web App gagal:', err);
+      const st = document.getElementById('db-status');
+      if (st) {
+        st.textContent = 'Gagal Koneksi';
+        st.classList.remove('hidden');
       }
-    }
+      toast('Gagal ambil data Web App: ' + err.message);
+    });
+}
+
     function renderHomeKPIs() {
       const periodMap = {};
       state.data.timeline.forEach(r => {
