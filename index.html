@@ -951,6 +951,38 @@
       });
     }
 
+
+    function parseStageOrder(label) {
+      const s = String(label || '').toUpperCase().trim();
+      const yrMatch = s.match(/\b(20\d{2})\b/);
+      const yr = yrMatch ? Number(yrMatch[1]) : 0;
+
+      let tw = 9;
+      if (/\bTW\s*IV\b|\bTW\s*4\b|\bTW4\b/.test(s)) tw = 4;
+      else if (/\bTW\s*III\b|\bTW\s*3\b|\bTW3\b/.test(s)) tw = 3;
+      else if (/\bTW\s*II\b|\bTW\s*2\b|\bTW2\b/.test(s)) tw = 2;
+      else if (/\bTW\s*I\b|\bTW\s*1\b|\bTW1\b/.test(s)) tw = 1;
+
+      let jenisRank = 5;
+      if (s.includes('PILE')) jenisRank = 1;
+      else if (s.includes('PILPRES')) jenisRank = 2;
+      else if (s.includes('PILKADA')) jenisRank = 3;
+      else if (s.includes('PDPB')) jenisRank = 4;
+
+      return { yr, jenisRank, tw, raw: s };
+    }
+
+    function sortStagesChronologically(stages) {
+      return [...new Set(stages)].sort((a, b) => {
+        const oa = parseStageOrder(a);
+        const ob = parseStageOrder(b);
+        if (oa.yr !== ob.yr) return oa.yr - ob.yr;
+        if (oa.jenisRank !== ob.jenisRank) return oa.jenisRank - ob.jenisRank;
+        if (oa.tw !== ob.tw) return oa.tw - ob.tw;
+        return oa.raw.localeCompare(ob.raw, 'id');
+      });
+    }
+
     function transformData(raw) {
       const p = raw && raw.data ? raw.data : (raw || {});
       const wilayah = (p.dim_wilayah || []).map(w => String(w.nama_kecamatan || w.kecamatan || '').toUpperCase()).filter(Boolean);
@@ -1069,7 +1101,7 @@
         const yrs = [...new Set(state.data.pdpb.map(r => normYear(r.tahun)))].filter(Boolean).sort().reverse();
         document.getElementById('pdpb-year-select').innerHTML = yrs.length ? yrs.map(y => `<option value="${y}">Tahun ${y}</option>`).join('') : `<option value="">Tidak ada data</option>`;
 
-        const genStages = Object.keys(state.data.generasiDetail || {}).filter(k => k && k.toLowerCase() !== 'data');
+        const genStages = sortStagesChronologically(Object.keys(state.data.generasiDetail || {}).filter(k => k && k.toLowerCase() !== 'data'));
         const genSel = document.getElementById('gen-stage-select');
         const prevGen = genSel.value;
         genSel.innerHTML = genStages.map(k => `<option value="${k}">${k}</option>`).join('');
@@ -1081,7 +1113,7 @@
         genCatSel.innerHTML = `<option value="ALL">Semua Kategori (${genCats.length})</option>` + genCats.map(c => `<option value="${c}">${c}</option>`).join('');
         if (prevGenCat === 'ALL' || genCats.includes(prevGenCat)) genCatSel.value = prevGenCat;
 
-        const disStages = Object.keys(state.data.disabilitasDetail || {}).filter(k => k && k.toLowerCase() !== 'data');
+        const disStages = sortStagesChronologically(Object.keys(state.data.disabilitasDetail || {}).filter(k => k && k.toLowerCase() !== 'data'));
         const disSel = document.getElementById('dis-stage-select');
         const prevDis = disSel.value;
         disSel.innerHTML = disStages.map(k => `<option value="${k}">${k}</option>`).join('');
@@ -1129,7 +1161,7 @@ function reloadDatabase(notify) {
   }
 
   const sep = GAS_WEBAPP_URL.includes('?') ? '&' : '?';
-  fetch(`${GAS_WEBAPP_URL}${sep}action=dashboard&_t=${Date.now()}`, { cache: 'no-store' })
+  fetch(`${GAS_WEBAPP_URL}${sep}action=dashboard&format=json&_t=${Date.now()}`, { cache: 'no-store' })
     .then(r => {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
@@ -1571,7 +1603,7 @@ function reloadDatabase(notify) {
 
     function renderInfografisGenerasiView() {
       const detail = state.data.generasiDetail || {};
-      const stages = Object.keys(detail).filter(k => k && k.toLowerCase() !== 'data');
+      const stages = sortStagesChronologically(Object.keys(detail).filter(k => k && k.toLowerCase() !== 'data'));
       const stage = document.getElementById('gen-stage-select')?.value || stages[stages.length - 1] || '-';
       const catFilter = document.getElementById('gen-cat-select')?.value || 'ALL';
       const stageObj = detail[stage] || {};
@@ -1599,8 +1631,19 @@ function reloadDatabase(notify) {
       document.getElementById('gen-kpi-p-pct').textContent = `${pPct.toFixed(1).replace('.', ',')}%`;
       document.getElementById('gen-bar-l').style.width = `${Math.min(100, lPct)}%`;
       document.getElementById('gen-bar-p').style.width = `${Math.min(100, pPct)}%`;
-      document.getElementById('gen-kpi-delta').textContent = prevTot !== null ? `${delta >= 0 ? '+' : ''}${fmt(delta)}` : '-';
-      document.getElementById('gen-kpi-delta-sub').textContent = prevTot !== null ? `vs ${prevStage}` : 'Tahapan awal';
+      const genDeltaEl = document.getElementById('gen-kpi-delta');
+      const genDeltaSubEl = document.getElementById('gen-kpi-delta-sub');
+      if (prevStage && prevTot > 0) {
+        const dPct = ((delta / prevTot) * 100).toFixed(2).replace('.', ',');
+        genDeltaEl.textContent = `${delta >= 0 ? '+' : ''}${fmt(delta)}`;
+        genDeltaSubEl.textContent = `${delta >= 0 ? '+' : ''}${dPct}% vs ${prevStage}`;
+      } else if (prevStage) {
+        genDeltaEl.textContent = '0';
+        genDeltaSubEl.textContent = `Data ${prevStage} masih kosong`;
+      } else {
+        genDeltaEl.textContent = '-';
+        genDeltaSubEl.textContent = 'Menunggu input TW I–III';
+      }
 
       const seriesL = stages.map(s => Object.entries(detail[s] || {}).reduce((acc, [c, v]) => acc + (catFilter === 'ALL' || normalizeGenCategory(c) === normalizeGenCategory(catFilter) ? num(v.l) : 0), 0));
       const seriesP = stages.map(s => Object.entries(detail[s] || {}).reduce((acc, [c, v]) => acc + (catFilter === 'ALL' || normalizeGenCategory(c) === normalizeGenCategory(catFilter) ? num(v.p) : 0), 0));
@@ -1791,7 +1834,7 @@ function reloadDatabase(notify) {
     }
     function renderInfografisDisabilitasView() {
       const detail = state.data.disabilitasDetail || {};
-      const stages = Object.keys(detail).filter(k => k && k.toLowerCase() !== 'data');
+      const stages = sortStagesChronologically(Object.keys(detail).filter(k => k && k.toLowerCase() !== 'data'));
       const stage = document.getElementById('dis-stage-select')?.value || stages[stages.length - 1] || '-';
       const catFilter = document.getElementById('dis-cat-select')?.value || 'ALL';
       const stageObj = detail[stage] || {};
@@ -1818,8 +1861,19 @@ function reloadDatabase(notify) {
       document.getElementById('dis-kpi-p-pct').textContent = `${pPct.toFixed(1).replace('.', ',')}%`;
       document.getElementById('dis-bar-l').style.width = `${Math.min(100, lPct)}%`;
       document.getElementById('dis-bar-p').style.width = `${Math.min(100, pPct)}%`;
-      document.getElementById('dis-kpi-delta').textContent = prevTot !== null ? `${delta >= 0 ? '+' : ''}${fmt(delta)}` : '-';
-      document.getElementById('dis-kpi-delta-sub').textContent = prevTot !== null ? `vs ${prevStage}` : 'Tahapan awal';
+      const disDeltaEl = document.getElementById('dis-kpi-delta');
+      const disDeltaSubEl = document.getElementById('dis-kpi-delta-sub');
+      if (prevStage && prevTot > 0) {
+        const dPct = ((delta / prevTot) * 100).toFixed(2).replace('.', ',');
+        disDeltaEl.textContent = `${delta >= 0 ? '+' : ''}${fmt(delta)}`;
+        disDeltaSubEl.textContent = `${delta >= 0 ? '+' : ''}${dPct}% vs ${prevStage}`;
+      } else if (prevStage) {
+        disDeltaEl.textContent = '0';
+        disDeltaSubEl.textContent = `Data ${prevStage} masih kosong`;
+      } else {
+        disDeltaEl.textContent = '-';
+        disDeltaSubEl.textContent = 'Menunggu input TW I–III';
+      }
 
       const seriesL = stages.map(s => Object.entries(detail[s] || {}).reduce((acc, [c, v]) => acc + (catFilter === 'ALL' || c === catFilter ? num(v.l) : 0), 0));
       const seriesP = stages.map(s => Object.entries(detail[s] || {}).reduce((acc, [c, v]) => acc + (catFilter === 'ALL' || c === catFilter ? num(v.p) : 0), 0));
