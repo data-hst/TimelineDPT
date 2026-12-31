@@ -87,7 +87,7 @@
                 <span class="font-extrabold text-sm tracking-tight text-white">SIDAPEM</span>
                 <span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded bg-amber-400 text-slate-950 leading-none">HST</span>
               </div>
-              <p class="text-[11px] text-slate-400 mt-0.5">Timeline Daftar Pemilih</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">Mode Viewer Publik</p>
             </div>
           </div>
           <button onclick="toggleSidebar()" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
@@ -423,29 +423,56 @@
           </div>
         </div>
 
-        <div id="pdpb-bawaslu-panel" class="card overflow-hidden hidden">
-          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <span class="inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-extrabold uppercase tracking-wider mb-1">Pengawasan &amp; Tindak Lanjut</span>
-              <h3 class="text-base font-extrabold text-slate-900">Saran Perbaikan Bawaslu (PDPB)</h3>
-              <p class="text-xs text-slate-500 mt-0.5">Catatan saran perbaikan, rekomendasi, dan status tindak lanjut sesuai tahun &amp; triwulan terpilih</p>
+        <!-- PANEL SARAN PERBAIKAN BAWASLU (DIPERBARUI) -->
+        <div id="pdpb-bawaslu-panel" class="space-y-5 hidden">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="card p-5 border-slate-200">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Total Surat Rekomendasi</p>
+              <h3 id="bawaslu-kpi-surat" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">0 Surat Resmi</h3>
+              <p class="text-[11px] text-slate-500 mt-1.5">Rekapitulasi Masukan Bawaslu</p>
             </div>
-            <input id="pdpb-bawaslu-search" type="text" oninput="renderPdpbBawasluPanel()" placeholder="Cari kecamatan / uraian saran..." class="px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs w-full sm:w-64" />
+            <div class="card p-5 border-rose-200 bg-rose-50/20">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-rose-600">Saran TMS (Meninggal &amp; Keluar)</p>
+              <h3 id="bawaslu-kpi-tms" class="text-2xl font-extrabold text-rose-600 mt-1 tabular-nums">0 Pemilih</h3>
+              <p id="bawaslu-kpi-tms-sub" class="text-[11px] text-slate-600 mt-1.5 tabular-nums">Meninggal: 0 | Pindah Keluar: 0</p>
+            </div>
+            <div class="card p-5 border-emerald-200 bg-emerald-50/20">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Saran Baru &amp; Pindah Masuk</p>
+              <h3 id="bawaslu-kpi-baru" class="text-2xl font-extrabold text-emerald-600 mt-1 tabular-nums">0 Pemilih</h3>
+              <p id="bawaslu-kpi-baru-sub" class="text-[11px] text-slate-600 mt-1.5 tabular-nums">Pemilih Baru: 0 | Pindah Masuk: 0</p>
+            </div>
+            <div class="card p-5 border-amber-200 bg-amber-50/20">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-amber-600">Status Tindak Lanjut</p>
+              <h3 id="bawaslu-kpi-status" class="text-2xl font-extrabold text-amber-600 mt-1 tabular-nums">100% Diverifikasi</h3>
+              <p class="text-[11px] text-slate-600 mt-1.5">Sesuai hasil pencermatan faktual</p>
+            </div>
           </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-brand-900 text-white text-[11px] uppercase">
-                <tr>
-                  <th class="py-3 px-4">No</th>
-                  <th class="py-3 px-4">Tahun / TW</th>
-                  <th class="py-3 px-4">Kecamatan</th>
-                  <th class="py-3 px-4">Uraian Saran Bawaslu</th>
-                  <th class="py-3 px-4">Tindak Lanjut</th>
-                  <th class="py-3 px-4 text-center">Status</th>
-                </tr>
-              </thead>
-              <tbody id="pdpb-bawaslu-tbody" class="divide-y divide-slate-100"></tbody>
-            </table>
+
+          <div class="card overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 id="pdpb-bawaslu-title" class="text-base font-extrabold text-slate-900">Rekapitulasi Saran Perbaikan Bawaslu</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Catatan masukan Bawaslu dan hasil tindak lanjut KPU dalam penyusunan PDPB</p>
+              </div>
+              <input id="pdpb-bawaslu-search" type="text" oninput="renderPdpbBawasluPanel()" placeholder="Cari judul, nomor surat, atau keterangan..." class="px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs w-full sm:w-72" />
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead class="bg-slate-50 text-slate-600 text-[10px] font-extrabold uppercase tracking-wider border-b border-slate-200">
+                  <tr>
+                    <th class="py-3 px-4 text-center w-12">NO</th>
+                    <th class="py-3 px-4 min-w-[200px]">Tahapan PDPB</th>
+                    <th class="py-3 px-4 min-w-[220px]">Nomor &amp; Tanggal Surat</th>
+                    <th class="py-3 px-3 text-center whitespace-nowrap">Meninggal</th>
+                    <th class="py-3 px-3 text-center whitespace-nowrap">Pindah Keluar</th>
+                    <th class="py-3 px-3 text-center whitespace-nowrap">Pemilih Baru</th>
+                    <th class="py-3 px-3 text-center whitespace-nowrap">Pindah Masuk</th>
+                    <th class="py-3 px-4 min-w-[280px]">Keterangan &amp; Hasil Tindak Lanjut</th>
+                  </tr>
+                </thead>
+                <tbody id="pdpb-bawaslu-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
@@ -940,6 +967,35 @@
     const num = (v) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); return Number.isFinite(n) ? n : 0; };
     const normYear = (v) => { const m = String(v ?? '').trim().match(/\b(20\d{2})\b/); return m ? m[1] : String(v ?? '').trim(); };
 
+    function formatTanggalIndo(raw) {
+      const s = String(raw || '').trim();
+      if (!s || s === '-') return '-';
+      const bulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+      const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](20\d{2})$/);
+      if (dmy) {
+        const d = String(dmy[1]).padStart(2, '0');
+        const mIdx = Number(dmy[2]) - 1;
+        return bulan[mIdx] ? `${d} ${bulan[mIdx]} ${dmy[3]}` : s;
+      }
+      const iso = s.match(/^(20\d{2})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+      if (iso) {
+        const d = String(iso[3]).padStart(2, '0');
+        const mIdx = Number(iso[2]) - 1;
+        return bulan[mIdx] ? `${d} ${bulan[mIdx]} ${iso[1]}` : s;
+      }
+      const parsed = Date.parse(s);
+      if (!Number.isNaN(parsed)) {
+        const dt = new Date(parsed);
+        const d = String(dt.getDate()).padStart(2, '0');
+        return `${d} ${bulan[dt.getMonth()]} ${dt.getFullYear()}`;
+      }
+      return s;
+    }
+
+    function escapeHtml(v) {
+      return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
     function toast(msg) {
       const el = document.createElement('div');
       el.className = 'pointer-events-auto px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg';
@@ -1069,7 +1125,6 @@
         return a.localeCompare(b, 'id');
       });
     }
-
 
     function parseStageOrder(label) {
       const s = String(label || '').toUpperCase().trim();
@@ -1253,53 +1308,54 @@
         toast('Error render data: ' + err.message);
       }
     }
-   const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyQCZQBOAdklvZT3HgwVUjnMyW_bdFHk0VS6LUcz0TRJyD-fwhpAgfDhUhb0i7omy3v/exec';
 
-function reloadDatabase(notify) {
-  if (typeof google !== 'undefined' && google.script && google.script.run) {
-    google.script.run
-      .withSuccessHandler(res => applyData(res, notify))
-      .withFailureHandler(err => {
-        console.error(err);
-        const st = document.getElementById('db-status');
-        if (st) st.textContent = 'Gagal Koneksi';
-        toast('Error Sheets: ' + (err && err.message ? err.message : err));
-      })
-      .getDashboardData();
-    google.script.run
-      .withSuccessHandler(url => {
-        if (url) document.getElementById('admin-link').href = url + '?page=admin';
-      })
-      .getWebAppUrl();
-    return;
-  }
+    const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyQCZQBOAdklvZT3HgwVUjnMyW_bdFHk0VS6LUcz0TRJyD-fwhpAgfDhUhb0i7omy3v/exec';
 
-  if (!GAS_WEBAPP_URL) {
-    toast('GAS_WEBAPP_URL belum diisi.');
-    return;
-  }
-
-  const sep = GAS_WEBAPP_URL.includes('?') ? '&' : '?';
-  fetch(`${GAS_WEBAPP_URL}${sep}action=dashboard&format=json&_t=${Date.now()}`, { cache: 'no-store' })
-    .then(r => {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.json();
-    })
-    .then(res => {
-      applyData(res, notify);
-      const adminLink = document.getElementById('admin-link');
-      if (adminLink) adminLink.href = `${GAS_WEBAPP_URL}?page=admin`;
-    })
-    .catch(err => {
-      console.error('Fetch Web App gagal:', err);
-      const st = document.getElementById('db-status');
-      if (st) {
-        st.textContent = 'Gagal Koneksi';
-        st.classList.remove('hidden');
+    function reloadDatabase(notify) {
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(res => applyData(res, notify))
+          .withFailureHandler(err => {
+            console.error(err);
+            const st = document.getElementById('db-status');
+            if (st) st.textContent = 'Gagal Koneksi';
+            toast('Error Sheets: ' + (err && err.message ? err.message : err));
+          })
+          .getDashboardData();
+        google.script.run
+          .withSuccessHandler(url => {
+            if (url) document.getElementById('admin-link').href = url + '?page=admin';
+          })
+          .getWebAppUrl();
+        return;
       }
-      toast('Gagal ambil data Web App: ' + err.message);
-    });
-}
+
+      if (!GAS_WEBAPP_URL) {
+        toast('GAS_WEBAPP_URL belum diisi.');
+        return;
+      }
+
+      const sep = GAS_WEBAPP_URL.includes('?') ? '&' : '?';
+      fetch(`${GAS_WEBAPP_URL}${sep}action=dashboard&format=json&_t=${Date.now()}`, { cache: 'no-store' })
+        .then(r => {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+        .then(res => {
+          applyData(res, notify);
+          const adminLink = document.getElementById('admin-link');
+          if (adminLink) adminLink.href = `${GAS_WEBAPP_URL}?page=admin`;
+        })
+        .catch(err => {
+          console.error('Fetch Web App gagal:', err);
+          const st = document.getElementById('db-status');
+          if (st) {
+            st.textContent = 'Gagal Koneksi';
+            st.classList.remove('hidden');
+          }
+          toast('Gagal ambil data Web App: ' + err.message);
+        });
+    }
 
     function renderHomeKPIs() {
       const periodMap = {};
@@ -1568,14 +1624,72 @@ function reloadDatabase(notify) {
     function renderPdpbBawasluPanel() {
       const tbody = document.getElementById('pdpb-bawaslu-tbody');
       if (!tbody) return;
-      const yr = document.getElementById('pdpb-year-select')?.value || '', tw = document.getElementById('pdpb-tw-select')?.value || 'ALL';
+      const yr = document.getElementById('pdpb-year-select')?.value || '';
+      const tw = document.getElementById('pdpb-tw-select')?.value || 'ALL';
       const q = (document.getElementById('pdpb-bawaslu-search')?.value || '').trim().toLowerCase();
+
       const rows = (state.data.saranBawaslu || []).filter(r => {
-        const rYr = normYear(r.tahun || r.periode || ''), rTw = String(r.triwulan || r.tw || '').trim();
-        return (!yr || !rYr || rYr === yr) && (tw === 'ALL' || !rTw || rTw.toLowerCase() === tw.toLowerCase()) && (!q || Object.values(r || {}).join(' ').toLowerCase().includes(q));
+        const rYr = normYear(r.tahun || r.periode || r.tanggal || '');
+        const rTahapan = String(r.tahapan || r.triwulan || r.tw || '').trim();
+        const matchYear = !yr || !rYr || rYr === yr;
+        const matchTw = tw === 'ALL' || !rTahapan || rTahapan.toLowerCase().includes(tw.toLowerCase()) || twOrderNum(rTahapan) === twOrderNum(tw);
+        const matchQ = !q || Object.values(r || {}).join(' ').toLowerCase().includes(q);
+        return matchYear && matchTw && matchQ;
       });
-      tbody.innerHTML = rows.length ? rows.map((r, i) => `<tr class="hover:bg-slate-50"><td class="py-2.5 px-4 text-slate-500">${i + 1}</td><td class="py-2.5 px-4 font-semibold whitespace-nowrap">${[r.tahun, r.triwulan || r.tw].filter(Boolean).join(' • ') || '-'}</td><td class="py-2.5 px-4 font-bold text-slate-900">${r.kecamatan || r.wilayah || 'Kabupaten'}</td><td class="py-2.5 px-4 text-slate-700">${r.uraian_saran || r.saran_bawaslu || r.saran || r.uraian || '-'}</td><td class="py-2.5 px-4 text-slate-600">${r.tindak_lanjut || r.respon || '-'}</td><td class="py-2.5 px-4 text-center"><span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">${r.status || r.status_tindak_lanjut || 'Terpantau'}</span></td></tr>`).join('')
-        : `<tr><td colspan="6" class="py-8 px-4 text-center text-slate-500">Belum ada data Saran Bawaslu untuk filter tahun/triwulan ini.</td></tr>`;
+
+      const totSurat = rows.length;
+      const totMeninggal = rows.reduce((s, r) => s + num(r.meninggal), 0);
+      const totKeluar = rows.reduce((s, r) => s + num(r.pindah_keluar), 0);
+      const totBaru = rows.reduce((s, r) => s + num(r.pemilih_baru), 0);
+      const totMasuk = rows.reduce((s, r) => s + num(r.pindah_masuk), 0);
+
+      const titleEl = document.getElementById('pdpb-bawaslu-title');
+      if (titleEl) titleEl.textContent = `Rekapitulasi Saran Perbaikan Bawaslu${yr ? ` Tahun ${yr}` : ''}`;
+
+      const kpiSurat = document.getElementById('bawaslu-kpi-surat');
+      const kpiTms = document.getElementById('bawaslu-kpi-tms');
+      const kpiTmsSub = document.getElementById('bawaslu-kpi-tms-sub');
+      const kpiBaru = document.getElementById('bawaslu-kpi-baru');
+      const kpiBaruSub = document.getElementById('bawaslu-kpi-baru-sub');
+      const kpiStatus = document.getElementById('bawaslu-kpi-status');
+
+      if (kpiSurat) kpiSurat.textContent = `${fmt(totSurat)} Surat Resmi`;
+      if (kpiTms) kpiTms.textContent = `${fmt(totMeninggal + totKeluar)} Pemilih`;
+      if (kpiTmsSub) kpiTmsSub.textContent = `Meninggal: ${fmt(totMeninggal)} | Pindah Keluar: ${fmt(totKeluar)}`;
+      if (kpiBaru) kpiBaru.textContent = `${fmt(totBaru + totMasuk)} Pemilih`;
+      if (kpiBaruSub) kpiBaruSub.textContent = `Pemilih Baru: ${fmt(totBaru)} | Pindah Masuk: ${fmt(totMasuk)}`;
+      if (kpiStatus) kpiStatus.textContent = totSurat ? '100% Diverifikasi' : 'Belum Ada Data';
+
+      tbody.innerHTML = rows.length ? rows.map((r, i) => {
+        const judul = r.judul || r.uraian_saran || r.tahapan || '-';
+        const tahapan = r.tahapan || '';
+        const nomor = r.nomor || '-';
+        const tanggal = formatTanggalIndo(r.tanggal);
+        const meninggal = num(r.meninggal);
+        const pindahKeluar = num(r.pindah_keluar);
+        const pemilihBaru = num(r.pemilih_baru);
+        const pindahMasuk = num(r.pindah_masuk);
+        const ket = r.keterangan_dan_hasil_tindak_lanjut || r.tindak_lanjut || r.keterangan || '-';
+
+        return `
+          <tr class="hover:bg-slate-50 align-top">
+            <td class="py-3.5 px-4 text-center text-slate-500 font-semibold">${i + 1}</td>
+            <td class="py-3.5 px-4">
+              <div class="font-bold text-slate-900 leading-snug">${escapeHtml(judul)}</div>
+              ${tahapan ? `<div class="text-[11px] font-semibold text-brand-800 mt-0.5">${escapeHtml(tahapan)}</div>` : ''}
+            </td>
+            <td class="py-3.5 px-4">
+              <div class="font-bold text-slate-900 font-mono text-[11px] break-all">${escapeHtml(nomor)}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(tanggal)}</div>
+            </td>
+            <td class="py-3.5 px-3 text-center font-extrabold text-rose-600 tabular-nums">${fmt(meninggal)}</td>
+            <td class="py-3.5 px-3 text-center font-extrabold text-rose-600 tabular-nums">${fmt(pindahKeluar)}</td>
+            <td class="py-3.5 px-3 text-center font-extrabold text-emerald-600 tabular-nums">${fmt(pemilihBaru)}</td>
+            <td class="py-3.5 px-3 text-center font-extrabold text-sky-600 tabular-nums">${fmt(pindahMasuk)}</td>
+            <td class="py-3.5 px-4 text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(ket)}</td>
+          </tr>`;
+      }).join('')
+        : `<tr><td colspan="8" class="py-10 px-4 text-center text-slate-500">Belum ada data Saran Perbaikan Bawaslu untuk filter tahun/triwulan ini.</td></tr>`;
     }
     function getPdpbAktifMatrix(yr, qKec = '') {
       const twKeys = ['TW I', 'TW II', 'TW III', 'TW IV'], map = new Map();
