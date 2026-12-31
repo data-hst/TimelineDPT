@@ -1,2376 +1,619 @@
 <!DOCTYPE html>
+
 <html lang="id">
+
 <head>
+
   <meta charset="UTF-8" />
+
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
   <title>SIDAPEM HST — Dashboard Data Pemilih</title>
+
   <link rel="icon" type="image/png" href="logo.png" />
 
+
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
+
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
+
+
   <script src="https://cdn.tailwindcss.com"></script>
+
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
   <script src="https://unpkg.com/lucide@latest"></script>
 
+
+
   <script>
+
     tailwind.config = {
+
       theme: {
+
         extend: {
+
           fontFamily: { sans: ['Inter', 'sans-serif'] },
+
           colors: {
+
             brand: {
+
               50: '#fff1f2', 100: '#ffe4e6', 200: '#fecdd3',
+
               600: '#b91c1c', 700: '#991b1b', 800: '#7f1d1d',
+
               900: '#5c1111', 950: '#2d0609'
+
             }
+
           }
+
         }
+
       }
+
     };
+
   </script>
+
+
 
   <style>
+
     body { font-family: 'Inter', sans-serif; background: #f4f6f9; color: #0f172a; }
+
     .tabular-nums { font-variant-numeric: tabular-nums; }
+
     .sidebar-bg { background: linear-gradient(180deg, #1b0507 0%, #120406 55%, #0c0608 100%); }
+
     .nav-btn { display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.625rem 0.875rem; border-radius: 0.75rem; font-weight: 600; font-size: 0.875rem; line-height: 1.25rem; text-align: left; }
+
     .nav-active {
+
       background: rgba(255,255,255,0.11);
+
       border: 1px solid rgba(245,158,11,0.75);
+
       color: #fff;
+
       box-shadow: 0 4px 14px rgba(245,158,11,0.16);
+
     }
+
     .nav-idle { border: 1px solid transparent; color: #cbd5e1; }
+
     .nav-idle:hover { background: rgba(255,255,255,0.06); color: #fff; }
+
     .sub-active { background: rgba(245,158,11,0.18); color: #fde68a; font-weight: 700; border-left: 2px solid #f59e0b; }
+
     .sub-idle { color: #94a3b8; border-left: 2px solid transparent; }
+
     .sub-idle:hover { color: #fff; background: rgba(255,255,255,0.04); }
+
     .card {
+
       background: #ffffff;
+
       border: 1px solid #e2e8f0;
+
       border-radius: 1rem;
+
       box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+
     }
+
     .subtab-active { background: #7f1d1d; color: #fff; box-shadow: 0 2px 8px rgba(127,29,29,0.22); }
+
     .subtab-idle { background: #f1f5f9; color: #334155; }
+
     .subtab-idle:hover { background: #e2e8f0; }
+
     .dis-tab-active { background: #7f1d1d; color: #ffffff; border-color: #7f1d1d; box-shadow: 0 2px 8px rgba(127,29,29,0.2); }
+
     .dis-tab-idle { background: #f8fafc; color: #334155; border-color: #cbd5e1; }
+
     .dis-tab-idle:hover { background: #fff1f2; color: #7f1d1d; border-color: #fecdd3; }
+
     .view-panel { animation: fadeUp .2s ease-out; }
+
     @keyframes fadeUp { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
     #tps-map { height: 380px; z-index: 1; }
+
     @media print {
+
       aside, #mobile-header, .no-print { display: none !important; }
+
       body { background: #fff; }
+
       .card { box-shadow: none; break-inside: avoid; }
+
     }
+
   </style>
+
 </head>
+
 <body class="overflow-x-hidden">
 
+
+
   <div id="toast-wrap" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
   <div id="sidebar-backdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-30 hidden lg:hidden"></div>
 
-  <div class="flex min-h-screen w-full">
-    <aside id="sidebar" class="sidebar-bg fixed lg:sticky top-0 left-0 z-40 h-screen w-72 text-slate-200 flex flex-col justify-between transition-transform duration-300 -translate-x-full lg:translate-x-0 shrink-0 shadow-xl">
-      <div class="flex flex-col flex-1 overflow-hidden">
-        <div class="px-5 py-5 border-b border-white/10 flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <img src="logo.png" alt="Logo KPU HST" class="w-10 h-10 rounded-full object-contain bg-white/95 p-0.5 shadow border border-amber-400/50 shrink-0" />
-            <div>
-              <div class="flex items-center gap-1.5">
-                <span class="font-extrabold text-sm tracking-tight text-white">SIDAPEM</span>
-                <span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded bg-amber-400 text-slate-950 leading-none">HST</span>
-              </div>
-              <p class="text-[11px] text-slate-400 mt-0.5">Mode Viewer Publik</p>
-            </div>
-          </div>
-          <button onclick="toggleSidebar()" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-        </div>
 
-        <nav class="p-3 space-y-1 flex-1 overflow-y-auto text-sm">
-          <p class="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Menu Utama</p>
 
-          <button onclick="switchView('home')" data-view="home" class="nav-btn nav-active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition">
-            <i data-lucide="home" class="w-4 h-4 shrink-0"></i><span>Home</span>
-          </button>
+  <!-- BAGIAN 1: SIDEBAR & KONTEN UTAMA -->
 
-          <div class="space-y-0.5">
-            <button onclick="toggleGroup('dpt')" data-view="dpt" class="nav-btn nav-idle w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-semibold transition">
-              <span class="flex items-center gap-3"><i data-lucide="users" class="w-4 h-4 shrink-0"></i><span>DPT</span></span>
-              <i id="chev-dpt" data-lucide="chevron-right" class="w-4 h-4 text-slate-400 transition-transform"></i>
-            </button>
-            <div id="group-dpt" class="hidden pl-5 pr-1 py-1 space-y-1">
-              <div>
-                <button onclick="toggleSubNode('dpt-pileg')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-200 hover:bg-white/5">
-                  <span>Pileg</span>
-                  <i id="chev-dpt-pileg" data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400 transition-transform"></i>
-                </button>
-                <div id="node-dpt-pileg" class="hidden pl-3 mt-0.5 space-y-0.5">
-                  <button onclick="openDptSub('Pileg','Pileg 2014')" data-sub="dpt-Pileg-Pileg 2014" class="sub-btn sub-idle w-full text-left px-2.5 py-1 rounded-md text-[11px] transition">2014 — Pileg 2014</button>
-                  <button onclick="openDptSub('Pileg','Pileg 2019')" data-sub="dpt-Pileg-Pileg 2019" class="sub-btn sub-idle w-full text-left px-2.5 py-1 rounded-md text-[11px] transition">2019 — Pileg 2019</button>
-                  <button onclick="openDptSub('Pileg','Pileg 2024')" data-sub="dpt-Pileg-Pileg 2024" class="sub-btn sub-idle w-full text-left px-2.5 py-1 rounded-md text-[11px] transition">2024 — Pileg 2024</button>
-                </div>
-              </div>
-              <div>
-                <button onclick="toggleSubNode('dpt-pilkada')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-200 hover:bg-white/5">
-                  <span>Pilkada</span>
-                  <i id="chev-dpt-pilkada" data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400 transition-transform"></i>
-                </button>
-                <div id="node-dpt-pilkada" class="hidden pl-3 mt-0.5 space-y-0.5">
-                  <button onclick="openDptSub('Pilkada','Pilkada 2015')" data-sub="dpt-Pilkada-Pilkada 2015" class="sub-btn sub-idle w-full text-left px-2.5 py-1 rounded-md text-[11px] transition">2015 — Pilkada 2015</button>
-                  <button onclick="openDptSub('Pilkada','Pilkada 2020')" data-sub="dpt-Pilkada-Pilkada 2020" class="sub-btn sub-idle w-full text-left px-2.5 py-1 rounded-md text-[11px] transition">2020 — Pilkada 2020</button>
-                  <button onclick="openDptSub('Pilkada','Pilkada 2024')" data-sub="dpt-Pilkada-Pilkada 2024" class="sub-btn sub-idle w-full text-left px-2.5 py-1 rounded-md text-[11px] transition">2024 — Pilkada 2024</button>
-                </div>
-              </div>
-            </div>
-          </div>
+  <!-- Untuk file index.html utuh di repo Anda, pastikan 3 blok pembaruan Arsip di bawah ini sudah masuk -->
 
-          <div class="space-y-0.5">
-            <button onclick="toggleGroup('pdpb')" data-view="pdpb" class="nav-btn nav-idle w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-semibold transition">
-              <span class="flex items-center gap-3"><i data-lucide="refresh-ccw" class="w-4 h-4 shrink-0"></i><span>PDPB</span></span>
-              <i id="chev-pdpb" data-lucide="chevron-right" class="w-4 h-4 text-slate-400 transition-transform"></i>
-            </button>
-            <div id="group-pdpb" class="hidden pl-4 pr-1 py-1 space-y-1"></div>
-          </div>
 
-          <div class="space-y-0.5">
-            <button onclick="toggleGroup('tps')" data-view="tps" class="nav-btn nav-idle w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-semibold transition">
-              <span class="flex items-center gap-3"><i data-lucide="map-pin" class="w-4 h-4 shrink-0"></i><span>TPS</span></span>
-              <i id="chev-tps" data-lucide="chevron-right" class="w-4 h-4 text-slate-400 transition-transform"></i>
-            </button>
-            <div id="group-tps" class="hidden pl-5 pr-1 py-1 space-y-1">
-              <div>
-                <button onclick="toggleSubNode('tps-2024')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-200 hover:bg-white/5">
-                  <span>Tahun 2024</span>
-                  <i id="chev-tps-2024" data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400 transition-transform"></i>
-                </button>
-                <div id="node-tps-2024" class="hidden pl-3 mt-0.5 space-y-0.5">
-                  <button onclick="openTpsSub('2024','Pileg 2024')" data-sub="tps-2024-Pileg 2024" class="sub-btn sub-idle w-full text-left px-2.5 py-1 rounded-md text-[11px] transition">2024 — TPS Pileg 2024</button>
-                  <button onclick="openTpsSub('2024','Pilkada 2024')" data-sub="tps-2024-Pilkada 2024" class="sub-btn sub-idle w-full text-left px-2.5 py-1 rounded-md text-[11px] transition">2024 — TPS Pilkada 2024</button>
-                </div>
-              </div>
-            </div>
-          </div>
 
-          <button onclick="switchView('arsip')" data-view="arsip" class="nav-btn nav-idle w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition">
-            <i data-lucide="folder-open" class="w-4 h-4 shrink-0"></i><span>Arsip</span>
-          </button>
+  <!-- PEMBARUAN 1: Filter Tahun + Tombol Reset di <section id="view-arsip"> -->
 
-          <p class="px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-widest text-amber-300/80">Infografis Demografi</p>
+  <section id="view-arsip" class="view-panel hidden flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto space-y-5">
 
-          <button onclick="switchView('infografis-generasi')" data-view="infografis-generasi" class="nav-btn nav-idle w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition">
-            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i><span>Infografis Generasi</span>
-          </button>
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
 
-          <button onclick="switchView('infografis-disabilitas')" data-view="infografis-disabilitas" class="nav-btn nav-idle w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition">
-            <i data-lucide="accessibility" class="w-4 h-4 shrink-0"></i><span>Infografis Disabilitas</span>
-          </button>
+      <div>
 
-          <p class="px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-widest text-amber-300/80">Pengelolaan</p>
-          <a id="admin-link" href="?page=admin" class="nav-idle w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-semibold transition">
-            <span class="flex items-center gap-3"><i data-lucide="shield" class="w-4 h-4 shrink-0"></i><span>Halaman Admin</span></span>
-            <i data-lucide="external-link" class="w-3.5 h-3.5 text-amber-300"></i>
-          </a>
-        </nav>
+        <p class="text-xs font-semibold text-brand-800 uppercase tracking-wider">Halaman Viewer • Arsip</p>
+
+        <h1 id="arsip-title" class="text-2xl font-extrabold text-slate-900 mt-0.5">Arsip Dokumen Resmi</h1>
+
       </div>
 
-      <div class="px-4 py-3.5 border-t border-white/10 flex items-center justify-between">
-        <div class="flex items-center gap-2 text-xs font-semibold text-emerald-300">
-          <span id="db-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)]"></span>
-          <span id="db-status" class="hidden">Terhubung</span>
-        </div>
-        <button onclick="reloadDatabase(true)" title="Sinkron Data" class="no-print p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition">
-          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-        </button>
+      <div class="flex flex-wrap gap-2">
+
+        <select id="arsip-year-select" onchange="renderArsipView()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800">
+
+          <option value="ALL">Semua Tahun</option>
+
+        </select>
+
+        <select id="arsip-jenis-select" onchange="renderArsipView()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800">
+
+          <option value="ALL">Semua Jenis Dokumen</option>
+
+        </select>
+
       </div>
-    </aside>
 
-    <div class="flex-1 flex flex-col min-w-0">
-      <header id="mobile-header" class="lg:hidden sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 flex items-center justify-between">
-        <button onclick="toggleSidebar()" class="p-1.5 rounded-lg hover:bg-slate-100"><i data-lucide="menu" class="w-5 h-5"></i></button>
-        <span class="inline-flex items-center gap-2 font-extrabold text-sm text-slate-900"><img src="logo.png" alt="Logo KPU HST" class="w-6 h-6 rounded-full object-contain shrink-0" />SIDAPEM <span class="text-brand-800">HST</span></span>
-        <button onclick="window.print()" class="p-1.5 rounded-lg hover:bg-slate-100"><i data-lucide="printer" class="w-5 h-5"></i></button>
-      </header>
-
-      <section id="view-home" class="view-panel flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto space-y-6">
-        <div class="rounded-2xl p-6 sm:p-8 bg-gradient-to-br from-[#2b070b] via-[#5c1111] to-[#140709] text-white shadow-lg border border-amber-400/25 flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative overflow-hidden">
-          <div class="space-y-2 max-w-2xl relative z-10">
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/35 text-amber-200 text-[11px] font-bold">
-              <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Portal Viewer Data Pemilih • KPU HST
-            </span>
-            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Dashboard Data Pemilih &amp; PDPB</h1>
-            <p class="text-sm text-rose-100/85 leading-relaxed">Komisi Pemilihan Umum Kabupaten Hulu Sungai Tengah — Pantau DPT Pileg &amp; Pilkada, mutasi PDPB, sebaran TPS, arsip resmi, serta infografis generasi &amp; disabilitas.</p>
-            <div class="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-amber-200/90 font-semibold">
-              <span class="px-2.5 py-1 rounded-lg bg-white/10">11 Kecamatan</span>
-              <span class="px-2.5 py-1 rounded-lg bg-white/10">Sinkronisasi Langsung</span>
-              <span class="px-2.5 py-1 rounded-lg bg-white/10">Publikasi Terbuka</span>
-            </div>
-          </div>
-          <div class="flex flex-wrap gap-2.5 no-print relative z-10 shrink-0">
-            <button onclick="openDptSub('Pileg','Pileg 2024')" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold shadow transition">Jelajahi DPT</button>
-            <button onclick="switchView('infografis-generasi')" class="px-4 py-2.5 rounded-xl bg-white/12 hover:bg-white/20 text-white border border-white/20 text-xs font-bold transition inline-flex items-center gap-1.5"><i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i> Generasi</button>
-            <button onclick="switchView('infografis-disabilitas')" class="px-4 py-2.5 rounded-xl bg-white/12 hover:bg-white/20 text-white border border-white/20 text-xs font-bold transition inline-flex items-center gap-1.5"><i data-lucide="accessibility" class="w-3.5 h-3.5"></i> Disabilitas</button>
-            <button onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-rose-100 text-xs font-bold transition inline-flex items-center gap-1.5"><i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak</button>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <div class="card p-5 border-t-4 border-t-slate-800 flex items-start justify-between">
-            <div><p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">DPT Terakhir Tercatat</p><h3 id="home-kpi-dpt" class="text-3xl font-extrabold text-slate-900 mt-1 tabular-nums">0</h3><p id="home-kpi-dpt-sub" class="text-xs text-slate-500 mt-2">-</p></div>
-            <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0"><i data-lucide="users" class="w-5 h-5"></i></div>
-          </div>
-          <div class="card p-5 border-t-4 border-t-brand-800 flex items-start justify-between">
-            <div><p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">PDPB Pemilih Akhir</p><h3 id="home-kpi-pdpb" class="text-3xl font-extrabold text-brand-800 mt-1 tabular-nums">0</h3><p id="home-kpi-pdpb-sub" class="text-xs text-slate-500 mt-2">-</p></div>
-            <div class="w-10 h-10 rounded-xl bg-brand-50 text-brand-800 flex items-center justify-center shrink-0"><i data-lucide="refresh-ccw" class="w-5 h-5"></i></div>
-          </div>
-          <div class="card p-5 border-t-4 border-t-sky-600 flex items-start justify-between">
-            <div><p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Titik TPS</p><h3 id="home-kpi-tps" class="text-3xl font-extrabold text-slate-900 mt-1 tabular-nums">0</h3><p class="text-xs text-slate-500 mt-2">Tersebar di 11 kecamatan</p></div>
-            <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center shrink-0"><i data-lucide="map-pin" class="w-5 h-5"></i></div>
-          </div>
-          <div class="card p-5 border-t-4 border-t-emerald-600 flex items-start justify-between">
-            <div><p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Arsip Dokumen Resmi</p><h3 id="home-kpi-arsip" class="text-3xl font-extrabold text-emerald-700 mt-1 tabular-nums">0</h3><p class="text-xs text-slate-500 mt-2">BA, SK, Laporan PDPB &amp; Tahapan</p></div>
-            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"><i data-lucide="folder-open" class="w-5 h-5"></i></div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div class="lg:col-span-7 card p-5">
-            <div class="flex items-center justify-between mb-3">
-              <div><h3 class="text-sm font-bold text-slate-900">Tren Pemilih Lintas Tahapan &amp; PDPB</h3><p class="text-xs text-slate-500">Perbandingan skala DPT historis dan pemutakhiran triwulan</p></div>
-              <button onclick="switchView('pdpb')" class="text-xs font-bold text-brand-800 hover:underline">Detail PDPB →</button>
-            </div>
-            <div class="relative h-72 w-full"><canvas id="homeTrendChart"></canvas></div>
-          </div>
-          <div class="lg:col-span-5 card p-5 flex flex-col justify-between">
-            <div>
-              <div class="flex items-center justify-between mb-3">
-                <div><h3 class="text-sm font-bold text-slate-900">Ringkasan Cepat Modul</h3><p class="text-xs text-slate-500">Akses langsung ke data utama</p></div>
-              </div>
-              <div class="space-y-2.5">
-                <button onclick="openDptSub('Pileg','Pileg 2024')" class="w-full p-3.5 rounded-xl border border-slate-200 hover:border-brand-700 hover:bg-brand-50/40 transition flex items-center justify-between text-left">
-                  <div class="flex items-center gap-3"><div class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center"><i data-lucide="users" class="w-4 h-4"></i></div><div><p class="text-xs font-bold text-slate-900">Rekap DPT Pileg &amp; Pilkada</p><p class="text-[11px] text-slate-500">Rincian L/P &amp; TPS per kecamatan</p></div></div>
-                  <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
-                </button>
-                <button onclick="switchView('pdpb')" class="w-full p-3.5 rounded-xl border border-slate-200 hover:border-brand-700 hover:bg-brand-50/40 transition flex items-center justify-between text-left">
-                  <div class="flex items-center gap-3"><div class="w-9 h-9 rounded-lg bg-brand-800 text-white flex items-center justify-center"><i data-lucide="refresh-ccw" class="w-4 h-4"></i></div><div><p class="text-xs font-bold text-slate-900">Mutasi &amp; Rekap Aktif PDPB</p><p class="text-[11px] text-slate-500">Pemilih Baru, TMS, Ubah Data &amp; TW 1–4</p></div></div>
-                  <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
-                </button>
-                <button onclick="switchView('infografis-generasi')" class="w-full p-3.5 rounded-xl border border-slate-200 hover:border-indigo-600 hover:bg-indigo-50/40 transition flex items-center justify-between text-left">
-                  <div class="flex items-center gap-3"><div class="w-9 h-9 rounded-lg bg-indigo-700 text-white flex items-center justify-center"><i data-lucide="bar-chart-3" class="w-4 h-4"></i></div><div><p class="text-xs font-bold text-slate-900">Infografis Generasi</p><p class="text-[11px] text-slate-500">Rincian, dinamika &amp; rekap kecamatan</p></div></div>
-                  <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
-                </button>
-                <button onclick="switchView('infografis-disabilitas')" class="w-full p-3.5 rounded-xl border border-slate-200 hover:border-amber-600 hover:bg-amber-50/40 transition flex items-center justify-between text-left">
-                  <div class="flex items-center gap-3"><div class="w-9 h-9 rounded-lg bg-amber-700 text-white flex items-center justify-center"><i data-lucide="accessibility" class="w-4 h-4"></i></div><div><p class="text-xs font-bold text-slate-900">Infografis Disabilitas</p><p class="text-[11px] text-slate-500">Ragam L/P, dinamika &amp; sebaran wilayah</p></div></div>
-                  <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
-                </button>
-              </div>
-            </div>
-            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-              <span>Status Demografi Generasi</span>
-              <span id="home-genz-badge" class="font-bold text-indigo-700">-</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="view-dpt" class="view-panel hidden flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <p class="text-xs font-semibold text-brand-800 uppercase tracking-wider">Halaman Viewer • DPT</p>
-            <h1 id="dpt-title" class="text-2xl font-extrabold text-slate-900 mt-0.5">Daftar Pemilih Tetap (DPT)</h1>
-          </div>
-          <div class="flex flex-wrap gap-2 no-print">
-            <button onclick="openDptSub('Pileg')" data-dpt-type="Pileg" class="dpt-type-btn subtab-active px-4 py-2 rounded-xl text-xs font-bold transition">Pileg</button>
-            <button onclick="openDptSub('Pilkada')" data-dpt-type="Pilkada" class="dpt-type-btn subtab-idle px-4 py-2 rounded-xl text-xs font-bold transition">Pilkada</button>
-          </div>
-        </div>
-        <div class="card p-4 flex flex-col sm:flex-row sm:items-center gap-3">
-          <div class="flex-1 min-w-[200px]"><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Tahun / Tahapan Pemilihan</label><select id="dpt-period-select" onchange="renderDptView()" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800"></select></div>
-          <div class="flex-1 min-w-[200px]"><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Filter Kecamatan</label><select id="dpt-kec-select" onchange="renderDptView()" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800"></select></div>
-        </div>
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="card p-4 sm:p-5"><p class="text-[10px] font-bold uppercase text-slate-500">Total Pemilih</p><h3 id="dpt-kpi-total" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1 tabular-nums">0</h3></div>
-          <div class="card p-4 sm:p-5"><p class="text-[10px] font-bold uppercase text-blue-700">Laki-Laki (L)</p><h3 id="dpt-kpi-lk" class="text-2xl sm:text-3xl font-extrabold text-blue-700 mt-1 tabular-nums">0</h3></div>
-          <div class="card p-4 sm:p-5"><p class="text-[10px] font-bold uppercase text-rose-700">Perempuan (P)</p><h3 id="dpt-kpi-pr" class="text-2xl sm:text-3xl font-extrabold text-rose-600 mt-1 tabular-nums">0</h3></div>
-          <div class="card p-4 sm:p-5"><p class="text-[10px] font-bold uppercase text-slate-500">Jumlah TPS</p><h3 id="dpt-kpi-tps" class="text-2xl sm:text-3xl font-extrabold text-brand-800 mt-1 tabular-nums">0</h3></div>
-        </div>
-        <div class="card overflow-hidden">
-          <div class="p-4 border-b border-slate-100"><h3 class="text-sm font-bold text-slate-900">Rincian DPT per Kecamatan</h3></div>
-          <div class="overflow-x-auto max-h-[540px]">
-            <table class="w-full text-left text-xs sm:text-sm">
-              <thead class="bg-brand-900 text-white text-[11px] uppercase sticky top-0">
-                <tr><th class="py-3 px-4">Kecamatan</th><th class="py-3 px-4 text-right">Laki-Laki</th><th class="py-3 px-4 text-right">Perempuan</th><th class="py-3 px-4 text-right">Total</th><th class="py-3 px-4 text-right">TPS</th></tr>
-              </thead>
-              <tbody id="dpt-tbody" class="divide-y divide-slate-100 tabular-nums"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <section id="view-pdpb" class="view-panel hidden flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div><p class="text-xs font-semibold text-brand-800 uppercase tracking-wider">Halaman Viewer • PDPB</p><h1 id="pdpb-title" class="text-2xl font-extrabold text-slate-900 mt-0.5">Pemutakhiran Data Pemilih Berkelanjutan</h1></div>
-          <div class="flex flex-wrap gap-2">
-            <select id="pdpb-year-select" onchange="onPdpbYearChange()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800"></select>
-            <select id="pdpb-tw-select" onchange="renderPdpbView()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800"></select>
-          </div>
-        </div>
-        <div id="pdpb-mode-bar" class="card p-2 flex flex-wrap gap-2 no-print">
-          <button onclick="openPdpbMode('tw')" data-pdpb-mode="tw" class="pdpb-mode-btn subtab-active px-3.5 py-2 rounded-xl text-xs font-bold transition">Rekap Per Triwulan</button>
-          <button onclick="openPdpbMode('rekap')" data-pdpb-mode="rekap" class="pdpb-mode-btn subtab-idle px-3.5 py-2 rounded-xl text-xs font-bold transition">Rekapitulasi</button>
-          <button onclick="openPdpbMode('bawaslu')" data-pdpb-mode="bawaslu" class="pdpb-mode-btn subtab-idle px-3.5 py-2 rounded-xl text-xs font-bold transition">Saran Bawaslu</button>
-        </div>
-        <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
-          <div class="card p-4"><p class="text-[10px] font-bold uppercase text-slate-500">Jumlah Pemilih Awal</p><h3 id="pdpb-kpi-awal" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">0</h3></div>
-          <div class="card p-4 bg-emerald-50/50 border-emerald-200"><p class="text-[10px] font-bold uppercase text-emerald-700">Pemilih Baru (+)</p><h3 id="pdpb-kpi-baru" class="text-2xl font-extrabold text-emerald-600 mt-1 tabular-nums">0</h3></div>
-          <div class="card p-4 bg-rose-50/50 border-rose-200"><p class="text-[10px] font-bold uppercase text-rose-700">Pemilih TMS (−)</p><h3 id="pdpb-kpi-tms" class="text-2xl font-extrabold text-rose-600 mt-1 tabular-nums">0</h3></div>
-          <div class="card p-4 bg-amber-50/50 border-amber-200"><p class="text-[10px] font-bold uppercase text-amber-700">Ubah Data</p><h3 id="pdpb-kpi-ubah" class="text-2xl font-extrabold text-amber-600 mt-1 tabular-nums">0</h3></div>
-          <div class="rounded-2xl p-4 bg-brand-900 text-white shadow"><p class="text-[10px] font-bold uppercase text-amber-300">Jumlah Pemilih Akhir</p><h3 id="pdpb-kpi-akhir" class="text-2xl font-extrabold mt-1 tabular-nums">0</h3></div>
-        </div>
-        <div class="card p-5"><h3 class="text-sm font-bold text-slate-900 mb-3">Tren &amp; Mutasi PDPB per Triwulan</h3><div class="relative h-80 w-full"><canvas id="pdpbComboChart"></canvas></div></div>
-
-        <div class="card overflow-hidden">
-          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 id="pdpb-rincian-title" class="text-base font-extrabold text-slate-900">Rincian Rekapitulasi PDPB</h3>
-              <p class="text-xs text-slate-500 mt-0.5">Rincian lengkap Pemilih Baru, TMS, 4 Elemen Ubah Data, serta Pemilih Akhir (Laki-laki, Perempuan, Total)</p>
-            </div>
-            <input id="pdpb-kec-search" type="text" oninput="renderPdpbView()" placeholder="Cari kecamatan..." class="px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs w-full sm:w-56" />
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-[11px] border-collapse tabular-nums">
-              <thead>
-                <tr class="bg-slate-50 text-slate-700 uppercase border-b border-slate-200">
-                  <th rowspan="2" class="py-2.5 px-2.5 text-center border-r border-slate-200">No</th>
-                  <th rowspan="2" class="py-2.5 px-3 border-r border-slate-200">Kecamatan</th>
-                  <th rowspan="2" class="py-2.5 px-2.5 text-right border-r border-slate-200">Pemilih Awal</th>
-                  <th colspan="3" class="py-2 px-2 text-center bg-emerald-50 text-emerald-800 border-r border-slate-200">1. Pemilih Baru</th>
-                  <th colspan="6" class="py-2 px-2 text-center bg-rose-50 text-rose-800 border-r border-slate-200">2. Pemilih Tidak Memenuhi Syarat (TMS)</th>
-                  <th colspan="5" class="py-2 px-2 text-center bg-amber-50 text-amber-800 border-r border-slate-200">3. Rincian Ubah Data</th>
-                  <th colspan="3" class="py-2 px-2 text-center bg-sky-50 text-sky-900">4. Pemilih Akhir</th>
-                </tr>
-                <tr class="text-[10px] font-bold border-b border-slate-200">
-                  <th class="py-2 px-2 text-right bg-emerald-50/70 text-emerald-700">Potensial</th>
-                  <th class="py-2 px-2 text-right bg-emerald-50/70 text-emerald-700">Pindom</th>
-                  <th class="py-2 px-2 text-right bg-emerald-100/70 text-emerald-900 border-r border-slate-200">Jumlah</th>
-                  <th class="py-2 px-2 text-right bg-rose-50/70 text-rose-700">Meninggal</th>
-                  <th class="py-2 px-2 text-right bg-rose-50/70 text-rose-700">Keluar</th>
-                  <th class="py-2 px-2 text-right bg-rose-50/70 text-rose-700">Ganda</th>
-                  <th class="py-2 px-2 text-right bg-rose-50/70 text-rose-700">TNI</th>
-                  <th class="py-2 px-2 text-right bg-rose-50/70 text-rose-700">Polri</th>
-                  <th class="py-2 px-2 text-right bg-rose-100/70 text-rose-900 border-r border-slate-200">Jumlah</th>
-                  <th class="py-2 px-2 text-right bg-amber-50/70 text-amber-700">KK</th>
-                  <th class="py-2 px-2 text-right bg-amber-50/70 text-amber-700">Nama</th>
-                  <th class="py-2 px-2 text-right bg-amber-50/70 text-amber-700">Tpt Lahir</th>
-                  <th class="py-2 px-2 text-right bg-amber-50/70 text-amber-700">Sts Kawin</th>
-                  <th class="py-2 px-2 text-right bg-amber-100/70 text-amber-900 border-r border-slate-200">Jumlah</th>
-                  <th class="py-2 px-2 text-right bg-sky-50/70 text-sky-700">L</th>
-                  <th class="py-2 px-2 text-right bg-sky-50/70 text-rose-600">P</th>
-                  <th class="py-2 px-2 text-right bg-sky-100/70 text-slate-900">Total</th>
-                </tr>
-              </thead>
-              <tbody id="pdpb-tbody" class="divide-y divide-slate-100"></tbody>
-              <tfoot id="pdpb-tfoot" class="bg-slate-950 text-white font-extrabold text-[11px]"></tfoot>
-            </table>
-          </div>
-        </div>
-
-        <div class="card overflow-hidden">
-          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 id="pdpb-aktif-title" class="text-base font-extrabold text-slate-900">Rekapitulasi Pemilih Aktif Per Kecamatan Tiap Triwulan (LK | PR | Jumlah)</h3>
-              <p class="text-xs text-slate-500 mt-0.5">Perbandingan jumlah Pemilih Aktif Laki-laki (LK), Perempuan (PR), dan Total (Jumlah) pada TW 1, TW 2, TW 3, dan TW 4</p>
-            </div>
-            <button onclick="downloadPdpbAktifCsv()" class="no-print px-3.5 py-2 rounded-xl bg-sky-800 hover:bg-sky-900 text-white text-xs font-bold inline-flex items-center gap-1.5 transition shrink-0">
-              <i data-lucide="download" class="w-3.5 h-3.5"></i> Unduh CSV Aktif TW1–4
-            </button>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-[11px] border-collapse tabular-nums">
-              <thead>
-                <tr class="bg-slate-50 text-slate-700 uppercase border-b border-slate-200">
-                  <th rowspan="2" class="py-2.5 px-2.5 text-center border-r border-slate-200">No</th>
-                  <th rowspan="2" class="py-2.5 px-3 border-r border-slate-200">Kecamatan</th>
-                  <th colspan="3" class="py-2 px-2 text-center bg-sky-50 text-sky-900 border-r border-slate-200">TW 1</th>
-                  <th colspan="3" class="py-2 px-2 text-center bg-indigo-50 text-indigo-900 border-r border-slate-200">TW 2</th>
-                  <th colspan="3" class="py-2 px-2 text-center bg-emerald-50 text-emerald-900 border-r border-slate-200">TW 3</th>
-                  <th colspan="3" class="py-2 px-2 text-center bg-amber-50 text-amber-900">TW 4</th>
-                </tr>
-                <tr class="text-[10px] font-bold border-b border-slate-200">
-                  <th class="py-2 px-2 text-right bg-sky-50/70 text-sky-700">LK</th>
-                  <th class="py-2 px-2 text-right bg-sky-50/70 text-rose-600">PR</th>
-                  <th class="py-2 px-2 text-right bg-sky-100/70 text-slate-900 border-r border-slate-200">Jumlah</th>
-                  <th class="py-2 px-2 text-right bg-indigo-50/70 text-sky-700">LK</th>
-                  <th class="py-2 px-2 text-right bg-indigo-50/70 text-rose-600">PR</th>
-                  <th class="py-2 px-2 text-right bg-indigo-100/70 text-slate-900 border-r border-slate-200">Jumlah</th>
-                  <th class="py-2 px-2 text-right bg-emerald-50/70 text-sky-700">LK</th>
-                  <th class="py-2 px-2 text-right bg-emerald-50/70 text-rose-600">PR</th>
-                  <th class="py-2 px-2 text-right bg-emerald-100/70 text-slate-900 border-r border-slate-200">Jumlah</th>
-                  <th class="py-2 px-2 text-right bg-amber-50/70 text-sky-700">LK</th>
-                  <th class="py-2 px-2 text-right bg-amber-50/70 text-rose-600">PR</th>
-                  <th class="py-2 px-2 text-right bg-amber-100/70 text-slate-900">Jumlah</th>
-                </tr>
-              </thead>
-              <tbody id="pdpb-aktif-tbody" class="divide-y divide-slate-100"></tbody>
-              <tfoot id="pdpb-aktif-tfoot" class="bg-slate-950 text-white font-extrabold text-[11px]"></tfoot>
-            </table>
-          </div>
-        </div>
-
-        <div id="pdpb-bawaslu-panel" class="card overflow-hidden hidden">
-          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <span class="inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-extrabold uppercase tracking-wider mb-1">Pengawasan &amp; Tindak Lanjut</span>
-              <h3 class="text-base font-extrabold text-slate-900">Saran Perbaikan Bawaslu (PDPB)</h3>
-              <p class="text-xs text-slate-500 mt-0.5">Catatan saran perbaikan, rekomendasi, dan status tindak lanjut sesuai tahun &amp; triwulan terpilih</p>
-            </div>
-            <input id="pdpb-bawaslu-search" type="text" oninput="renderPdpbBawasluPanel()" placeholder="Cari kecamatan / uraian saran..." class="px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs w-full sm:w-64" />
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-brand-900 text-white text-[11px] uppercase">
-                <tr>
-                  <th class="py-3 px-4">No</th>
-                  <th class="py-3 px-4">Tahun / TW</th>
-                  <th class="py-3 px-4">Kecamatan</th>
-                  <th class="py-3 px-4">Uraian Saran Bawaslu</th>
-                  <th class="py-3 px-4">Tindak Lanjut</th>
-                  <th class="py-3 px-4 text-center">Status</th>
-                </tr>
-              </thead>
-              <tbody id="pdpb-bawaslu-tbody" class="divide-y divide-slate-100"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <section id="view-tps" class="view-panel hidden flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div><p class="text-xs font-semibold text-brand-800 uppercase tracking-wider">Halaman Viewer • TPS</p><h1 id="tps-title" class="text-2xl font-extrabold text-slate-900 mt-0.5">Sebaran &amp; Koordinat TPS</h1></div>
-          <div class="flex flex-wrap gap-2 no-print">
-            <button onclick="openTpsSub('2024','Pileg 2024')" data-tps-type="Pileg 2024" class="tps-type-btn subtab-active px-4 py-2 rounded-xl text-xs font-bold transition">TPS Pileg 2024</button>
-            <button onclick="openTpsSub('2024','Pilkada 2024')" data-tps-type="Pilkada 2024" class="tps-type-btn subtab-idle px-4 py-2 rounded-xl text-xs font-bold transition">TPS Pilkada 2024</button>
-          </div>
-        </div>
-        <div class="card p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
-          <div class="lg:col-span-3">
-            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Kecamatan</label>
-            <select id="tps-kec-filter" onchange="onTpsKecChange()" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800"></select>
-          </div>
-          <div class="lg:col-span-3">
-            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Desa / Kelurahan</label>
-            <select id="tps-desa-filter" onchange="renderTpsView()" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800">
-              <option value="ALL">Semua Desa/Kelurahan</option>
-            </select>
-          </div>
-          <div class="lg:col-span-4">
-            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Pencarian Cepat</label>
-            <input id="tps-search" type="text" oninput="renderTpsView()" placeholder="Cari nomor TPS atau alamat..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs" />
-          </div>
-          <div class="lg:col-span-2 flex items-end">
-            <button onclick="resetTpsFilters()" class="w-full px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Reset Filter</button>
-          </div>
-        </div>
-        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
-          <div class="xl:col-span-7 card p-4 space-y-3">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-              <div class="flex flex-wrap items-center gap-2">
-                <span id="tps-map-summary" class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-800 font-bold">0 dari 0 TPS terpetakan</span>
-                <span id="tps-map-missing" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 font-semibold">0 koordinat belum valid</span>
-              </div>
-              <span class="text-[11px] text-slate-500">Klik marker untuk detail TPS &amp; alamat</span>
-            </div>
-            <div id="tps-map" class="w-full rounded-xl border border-slate-200 bg-slate-100"></div>
-            <div id="tps-selected-card" class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div class="space-y-0.5">
-                <p class="text-[10px] font-bold uppercase tracking-wider text-brand-800">Titik TPS Terpilih</p>
-                <p id="tps-sel-title" class="text-sm font-extrabold text-slate-900">Belum ada marker dipilih</p>
-                <p id="tps-sel-addr" class="text-xs text-slate-600">Klik salah satu marker pada peta atau tombol Fokus di tabel.</p>
-              </div>
-              <div id="tps-sel-actions" class="flex items-center gap-2 shrink-0"></div>
-            </div>
-          </div>
-
-          <div class="xl:col-span-5 card overflow-hidden flex flex-col">
-            <div class="p-4 border-b border-slate-100 flex items-center justify-between">
-              <div>
-                <h3 class="text-sm font-bold text-slate-900">Daftar Titik TPS</h3>
-                <p id="tps-list-count" class="text-[11px] text-slate-500">0 data</p>
-              </div>
-            </div>
-            <div class="overflow-x-auto overflow-y-auto max-h-[505px] flex-1">
-              <table class="w-full text-left text-xs">
-                <thead class="bg-brand-900 text-white text-[10px] uppercase sticky top-0">
-                  <tr>
-                    <th class="py-2.5 px-3">TPS / Desa</th>
-                    <th class="py-2.5 px-3">Alamat</th>
-                    <th class="py-2.5 px-2 text-center">Peta</th>
-                  </tr>
-                </thead>
-                <tbody id="tps-tbody" class="divide-y divide-slate-100"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="view-arsip" class="view-panel hidden flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div><p class="text-xs font-semibold text-brand-800 uppercase tracking-wider">Halaman Viewer • Arsip</p><h1 id="arsip-title" class="text-2xl font-extrabold text-slate-900 mt-0.5">Arsip Dokumen Resmi</h1></div>
-          <div class="flex flex-wrap gap-2">
-            <select id="arsip-year-select" onchange="renderArsipView()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800">
-              <option value="ALL">Semua Tahun</option>
-            </select>
-            <select id="arsip-jenis-select" onchange="renderArsipView()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800">
-              <option value="ALL">Semua Jenis Dokumen</option>
-            </select>
-          </div>
-        </div>
-        <div class="card p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div id="arsip-cat-bar" class="flex flex-wrap gap-2">
-            <button onclick="setArsipCat('ALL')" data-arsip-cat="ALL" class="arsip-btn subtab-active px-3.5 py-2 rounded-xl text-xs font-bold">Semua Kategori</button>
-          </div>
-          <input id="arsip-search" type="text" oninput="renderArsipView()" placeholder="Cari judul atau nomor dokumen..." class="px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs w-full md:w-64" />
-        </div>
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <div class="lg:col-span-5 card overflow-hidden flex flex-col">
-            <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
-              <div>
-                <h3 class="text-sm font-extrabold text-slate-900">Daftar Jenis &amp; Dokumen</h3>
-                <p id="arsip-list-count" class="text-[11px] text-slate-500">0 dokumen</p>
-              </div>
-              <span class="text-[10px] font-bold uppercase tracking-wider text-brand-800 bg-brand-50 px-2 py-0.5 rounded-md">Klik untuk preview</span>
-            </div>
-            <div id="arsip-list" class="divide-y divide-slate-100 max-h-[600px] overflow-y-auto"></div>
-          </div>
-
-          <div class="lg:col-span-7 card overflow-hidden flex flex-col lg:sticky lg:top-6">
-            <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/70">
-              <div class="min-w-0">
-                <p class="text-[10px] font-bold uppercase tracking-wider text-brand-800">Live Preview Dokumen</p>
-                <h3 id="arsip-preview-title" class="text-sm font-extrabold text-slate-900 truncate">Pilih dokumen di sebelah kiri</h3>
-                <p id="arsip-preview-meta" class="text-[11px] text-slate-500 truncate">-</p>
-              </div>
-              <div id="arsip-preview-actions" class="flex items-center gap-2 shrink-0"></div>
-            </div>
-            <div class="relative w-full h-[540px] bg-slate-100 flex items-center justify-center">
-              <div id="arsip-preview-empty" class="text-center p-6 space-y-2">
-                <div class="w-12 h-12 rounded-2xl bg-slate-200 text-slate-500 mx-auto flex items-center justify-center">
-                  <i data-lucide="file-text" class="w-6 h-6"></i>
-                </div>
-                <p class="text-sm font-bold text-slate-700">Belum ada dokumen dipilih</p>
-                <p class="text-xs text-slate-500">Klik salah satu dokumen pada panel kiri untuk menampilkan pratinjau langsung di sini.</p>
-              </div>
-              <iframe id="arsip-preview-frame" src="" class="hidden w-full h-full border-0 bg-white" allow="autoplay"></iframe>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- MENU 1: INFOGRAFIS GENERASI -->
-      <section id="view-infografis-generasi" class="view-panel hidden flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto space-y-5">
-        <div class="rounded-2xl p-5 sm:p-6 bg-gradient-to-r from-[#1e1b4b] via-[#4c1d95] to-[#7f1d1d] text-white shadow-md border border-amber-400/20 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div class="space-y-1">
-            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-200 text-[10px] font-bold uppercase tracking-wider">
-              <i data-lucide="bar-chart-3" class="w-3 h-3"></i> Infografis Demografi • Generasi
-            </div>
-            <h1 class="text-2xl font-extrabold tracking-tight text-white">Infografis Pemilih Generasi (L/P)</h1>
-            <p id="gen-hero-sub" class="text-xs text-indigo-100/90">Rincian per tahapan, dinamika antar tahapan, kategori generasi, dan matriks kecamatan.</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2 no-print shrink-0">
-            <select id="gen-stage-select" onchange="renderInfografisGenerasiView()" class="px-3.5 py-2.5 rounded-xl border border-white/20 bg-white/95 text-xs font-bold text-slate-900 shadow"></select>
-            <select id="gen-cat-select" onchange="renderInfografisGenerasiView()" class="px-3.5 py-2.5 rounded-xl border border-white/20 bg-white/95 text-xs font-bold text-slate-900 shadow">
-              <option value="ALL">Semua Kategori</option>
-            </select>
-            <button onclick="window.print()" class="px-3.5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold inline-flex items-center gap-1.5 transition">
-              <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak
-            </button>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <div class="card p-5 border-t-4 border-t-indigo-700 space-y-2">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Pemilih Kategori</p>
-            <h3 id="gen-kpi-tot" class="text-3xl font-extrabold text-slate-900 tabular-nums">0</h3>
-            <p id="gen-kpi-tot-sub" class="text-xs text-slate-500">-</p>
-          </div>
-          <div class="card p-5 border-t-4 border-t-sky-600 space-y-2">
-            <div class="flex items-center justify-between">
-              <p class="text-[11px] font-bold uppercase tracking-wider text-sky-700">Laki-Laki (L)</p>
-              <span id="gen-kpi-l-pct" class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 text-[11px] font-extrabold tabular-nums">0%</span>
-            </div>
-            <h3 id="gen-kpi-l" class="text-3xl font-extrabold text-sky-700 tabular-nums">0</h3>
-            <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden"><div id="gen-bar-l" class="h-full bg-sky-600 rounded-full" style="width:0%"></div></div>
-          </div>
-          <div class="card p-5 border-t-4 border-t-rose-500 space-y-2">
-            <div class="flex items-center justify-between">
-              <p class="text-[11px] font-bold uppercase tracking-wider text-rose-600">Perempuan (P)</p>
-              <span id="gen-kpi-p-pct" class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 text-[11px] font-extrabold tabular-nums">0%</span>
-            </div>
-            <h3 id="gen-kpi-p" class="text-3xl font-extrabold text-rose-600 tabular-nums">0</h3>
-            <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden"><div id="gen-bar-p" class="h-full bg-rose-500 rounded-full" style="width:0%"></div></div>
-          </div>
-          <div class="card p-5 border-t-4 border-t-emerald-600 space-y-2">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Dinamika vs Tahapan Sblm</p>
-            <h3 id="gen-kpi-delta" class="text-2xl font-extrabold text-emerald-700 tabular-nums">0</h3>
-            <p id="gen-kpi-delta-sub" class="text-xs text-slate-500">-</p>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div class="lg:col-span-7 card p-5">
-            <div class="mb-3">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-700">Dinamika Per Tahapan</span>
-              <h3 class="text-sm font-extrabold text-slate-900">Tren Pemilih Generasi Laki-Laki vs Perempuan</h3>
-            </div>
-            <div class="relative h-80 w-full"><canvas id="genStageChart"></canvas></div>
-          </div>
-          <div class="lg:col-span-5 card p-5">
-            <div class="mb-3">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-brand-800">Rincian Kategori</span>
-              <h3 class="text-sm font-extrabold text-slate-900">Komposisi Kelompok Generasi</h3>
-            </div>
-            <div class="relative h-80 w-full"><canvas id="genCatDoughnut"></canvas></div>
-          </div>
-        </div>
-
-        <!-- TABEL UTAMA GENERASI (FORMAT MATRIKS KECAMATAN x GENERASI L/P) -->
-        <div class="card overflow-hidden">
-          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h3 class="text-base font-extrabold text-slate-900">Rekapitulasi Pemilih Berdasarkan Generasi Per Kecamatan</h3>
-              <p id="gen-kec-note" class="text-xs text-slate-500">11 Kecamatan Kabupaten Hulu Sungai Tengah</p>
-            </div>
-            <span id="gen-cat-sub" class="text-[11px] font-bold text-indigo-800 bg-indigo-50 px-3 py-1 rounded-full">-</span>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-[11px] border-collapse tabular-nums">
-              <thead>
-                <tr class="bg-[#c5d9b8] text-slate-950 font-extrabold uppercase border-b border-slate-400">
-                  <th rowspan="3" class="py-2 px-2 text-center border-r border-slate-400">NO</th>
-                  <th rowspan="3" class="py-2 px-3 border-r border-slate-400">KECAMATAN</th>
-                  <th colspan="10" class="py-2 px-2 text-center border-r border-slate-400">GENERASI</th>
-                  <th rowspan="3" class="py-2 px-2.5 text-right bg-[#d8e6cf]">JUMLAH</th>
-                </tr>
-                <tr class="bg-[#dce8d4] text-slate-900 font-bold text-[10px] border-b border-slate-400">
-                  <th colspan="2" class="py-1.5 px-2 text-center border-r border-slate-300">Gen-Z<br><span class="font-normal">1997–2012</span></th>
-                  <th colspan="2" class="py-1.5 px-2 text-center border-r border-slate-300">Milenial<br><span class="font-normal">1981–1996</span></th>
-                  <th colspan="2" class="py-1.5 px-2 text-center border-r border-slate-300">Gen-X<br><span class="font-normal">1965–1980</span></th>
-                  <th colspan="2" class="py-1.5 px-2 text-center border-r border-slate-300">Baby Boomer<br><span class="font-normal">1946–1964</span></th>
-                  <th colspan="2" class="py-1.5 px-2 text-center border-r border-slate-400">Pre-Boomer<br><span class="font-normal">&lt; 1946</span></th>
-                </tr>
-                <tr class="bg-[#eef4ea] text-slate-800 font-semibold text-[10px] border-b border-slate-400">
-                  <th class="py-1.5 px-1.5 text-right border-r border-slate-300">Laki-laki</th>
-                  <th class="py-1.5 px-1.5 text-right border-r border-slate-300">Perempuan</th>
-                  <th class="py-1.5 px-1.5 text-right border-r border-slate-300">Laki-laki</th>
-                  <th class="py-1.5 px-1.5 text-right border-r border-slate-300">Perempuan</th>
-                  <th class="py-1.5 px-1.5 text-right border-r border-slate-300">Laki-laki</th>
-                  <th class="py-1.5 px-1.5 text-right border-r border-slate-300">Perempuan</th>
-                  <th class="py-1.5 px-1.5 text-right border-r border-slate-300">Laki-laki</th>
-                  <th class="py-1.5 px-1.5 text-right border-r border-slate-300">Perempuan</th>
-                  <th class="py-1.5 px-1.5 text-right border-r border-slate-400">Laki-laki</th>
-                  <th class="py-1.5 px-1.5 text-right border-r border-slate-400">Perempuan</th>
-                </tr>
-              </thead>
-              <tbody id="gen-kec-tbody" class="divide-y divide-slate-200"></tbody>
-              <tfoot id="gen-kec-tfoot" class="text-[11px] font-extrabold"></tfoot>
-            </table>
-          </div>
-        </div>
-
-        <!-- RINGKASAN KATEGORI GENERASI (PENDUKUNG INFOGRAFIS) -->
-        <div class="card overflow-hidden">
-          <div class="p-4 border-b border-slate-100">
-            <h3 class="text-sm font-extrabold text-slate-900">Ringkasan Kategori Generasi (Tahapan Aktif)</h3>
-            <p class="text-xs text-slate-500">Perbandingan cepat antar kelompok generasi untuk analisis lanjutan</p>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs tabular-nums">
-              <thead class="bg-slate-900 text-white text-[10px] uppercase">
-                <tr><th class="py-2.5 px-3">Kategori</th><th class="py-2.5 px-3 text-right">L</th><th class="py-2.5 px-3 text-right">P</th><th class="py-2.5 px-3 text-right">Total</th><th class="py-2.5 px-3 text-right">%</th></tr>
-              </thead>
-              <tbody id="gen-cat-tbody" class="divide-y divide-slate-100"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- MENU 2: INFOGRAFIS DISABILITAS -->
-      <section id="view-infografis-disabilitas" class="view-panel hidden flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto space-y-5">
-        <div class="rounded-2xl p-5 sm:p-6 bg-gradient-to-r from-[#2b070b] via-[#7f1d1d] to-[#78350f] text-white shadow-md border border-amber-400/20 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div class="space-y-1">
-            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-200 text-[10px] font-bold uppercase tracking-wider">
-              <i data-lucide="accessibility" class="w-3 h-3"></i> Infografis Demografi • Disabilitas
-            </div>
-            <h1 class="text-2xl font-extrabold tracking-tight text-white">Infografis Pemilih Disabilitas (L/P)</h1>
-            <p id="dis-hero-sub" class="text-xs text-rose-100/90">Rincian per tahapan, dinamika antar tahapan, kategori ragam disabilitas, dan sebaran kecamatan.</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2 no-print shrink-0">
-            <select id="dis-stage-select" onchange="renderInfografisDisabilitasView()" class="px-3.5 py-2.5 rounded-xl border border-white/20 bg-white/95 text-xs font-bold text-slate-900 shadow"></select>
-            <select id="dis-cat-select" onchange="renderInfografisDisabilitasView()" class="px-3.5 py-2.5 rounded-xl border border-white/20 bg-white/95 text-xs font-bold text-slate-900 shadow">
-              <option value="ALL">Semua Ragam</option>
-            </select>
-            <button onclick="window.print()" class="px-3.5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold inline-flex items-center gap-1.5 transition">
-              <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak
-            </button>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <div class="card p-5 border-t-4 border-t-brand-800 space-y-2">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Pemilih Disabilitas</p>
-            <h3 id="dis-kpi-tot" class="text-3xl font-extrabold text-slate-900 tabular-nums">0</h3>
-            <p id="dis-kpi-tot-sub" class="text-xs text-slate-500">-</p>
-          </div>
-          <div class="card p-5 border-t-4 border-t-sky-600 space-y-2">
-            <div class="flex items-center justify-between">
-              <p class="text-[11px] font-bold uppercase tracking-wider text-sky-700">Laki-Laki (L)</p>
-              <span id="dis-kpi-l-pct" class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 text-[11px] font-extrabold tabular-nums">0%</span>
-            </div>
-            <h3 id="dis-kpi-l" class="text-3xl font-extrabold text-sky-700 tabular-nums">0</h3>
-            <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden"><div id="dis-bar-l" class="h-full bg-sky-600 rounded-full" style="width:0%"></div></div>
-          </div>
-          <div class="card p-5 border-t-4 border-t-rose-500 space-y-2">
-            <div class="flex items-center justify-between">
-              <p class="text-[11px] font-bold uppercase tracking-wider text-rose-600">Perempuan (P)</p>
-              <span id="dis-kpi-p-pct" class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 text-[11px] font-extrabold tabular-nums">0%</span>
-            </div>
-            <h3 id="dis-kpi-p" class="text-3xl font-extrabold text-rose-600 tabular-nums">0</h3>
-            <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden"><div id="dis-bar-p" class="h-full bg-rose-500 rounded-full" style="width:0%"></div></div>
-          </div>
-          <div class="card p-5 border-t-4 border-t-amber-600 space-y-2">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-800">Dinamika vs Tahapan Sblm</p>
-            <h3 id="dis-kpi-delta" class="text-2xl font-extrabold text-amber-800 tabular-nums">0</h3>
-            <p id="dis-kpi-delta-sub" class="text-xs text-slate-500">-</p>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div class="lg:col-span-7 card p-5">
-            <div class="mb-3">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-brand-800">Dinamika Per Tahapan</span>
-              <h3 class="text-sm font-extrabold text-slate-900">Tren Pemilih Disabilitas Lintas Tahapan</h3>
-            </div>
-            <div class="relative h-80 w-full"><canvas id="disStageChart"></canvas></div>
-          </div>
-          <div class="lg:col-span-5 card p-5">
-            <div class="mb-3">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700">Komposisi Ragam</span>
-              <h3 class="text-sm font-extrabold text-slate-900">Proporsi Ragam Disabilitas</h3>
-            </div>
-            <div class="relative h-80 w-full"><canvas id="disDoughnut"></canvas></div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div class="lg:col-span-4 card overflow-hidden">
-            <div class="p-4 border-b border-slate-100">
-              <h3 class="text-sm font-extrabold text-slate-900">Rincian Kategori Ragam Disabilitas</h3>
-              <p id="dis-cat-sub" class="text-xs text-slate-500">-</p>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-xs tabular-nums">
-                <thead class="bg-slate-900 text-white text-[10px] uppercase">
-                  <tr><th class="py-2.5 px-3">Ragam</th><th class="py-2.5 px-3 text-right">L</th><th class="py-2.5 px-3 text-right">P</th><th class="py-2.5 px-3 text-right">Total</th><th class="py-2.5 px-3 text-right">%</th></tr>
-                </thead>
-                <tbody id="dis-cat-tbody" class="divide-y divide-slate-100"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="lg:col-span-8 card overflow-hidden flex flex-col">
-            <div class="p-4 border-b border-slate-100 space-y-3">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <h3 id="dis-kec-title" class="text-sm font-extrabold text-slate-900">Sebaran Wilayah &amp; Rekap Kecamatan (Disabilitas)</h3>
-                  <p id="dis-kec-note" class="text-xs text-slate-500">11 Kecamatan Kabupaten Hulu Sungai Tengah</p>
-                </div>
-                <span id="dis-kec-badge" class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-900 text-[11px] font-bold self-start sm:self-auto tabular-nums">Semua Ragam</span>
-              </div>
-              <div id="dis-kec-tabs" class="flex flex-wrap gap-1.5 no-print" role="tablist" aria-label="Filter Jenis Disabilitas"></div>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-[11px] border-collapse tabular-nums">
-                <thead>
-                  <tr class="bg-brand-900 text-white text-[10px] uppercase">
-                    <th rowspan="2" class="py-2.5 px-2.5 border-r border-white/15">No</th>
-                    <th rowspan="2" class="py-2.5 px-3 border-r border-white/15">Kecamatan</th>
-                    <th colspan="3" class="py-2 px-2 text-center bg-slate-900 border-r border-white/15">Pemilih Tahapan</th>
-                    <th colspan="3" class="py-2 px-2 text-center bg-amber-950 border-r border-white/15">Disabilitas</th>
-                    <th rowspan="2" class="py-2.5 px-2.5 text-right">Pangsa</th>
-                  </tr>
-                  <tr class="bg-brand-950 text-amber-200 text-[10px] uppercase">
-                    <th class="py-1.5 px-2 text-right">L</th>
-                    <th class="py-1.5 px-2 text-right">P</th>
-                    <th class="py-1.5 px-2 text-right border-r border-white/15">Total</th>
-                    <th class="py-1.5 px-2 text-right">L</th>
-                    <th class="py-1.5 px-2 text-right">P</th>
-                    <th class="py-1.5 px-2 text-right border-r border-white/15">Total</th>
-                  </tr>
-                </thead>
-                <tbody id="dis-kec-tbody" class="divide-y divide-slate-100"></tbody>
-                <tfoot id="dis-kec-tfoot" class="bg-slate-950 text-white font-extrabold text-[11px]"></tfoot>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        <!-- TABEL MATRIKS REKAPITULASI DISABILITAS (KECAMATAN x RAGAM) -->
-        <div class="card overflow-hidden">
-          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h3 class="text-base font-extrabold text-slate-900">Matriks Rekapitulasi Pemilih Disabilitas per Kecamatan &amp; Ragam</h3>
-              <p id="dis-matrix-note" class="text-xs text-slate-500">Menampilkan rincian seluruh ragam disabilitas per kecamatan beserta jumlah total</p>
-            </div>
-            <span id="dis-matrix-badge" class="text-[11px] font-bold text-brand-800 bg-brand-50 px-3 py-1 rounded-full self-start sm:self-auto">-</span>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-[11px] border-collapse tabular-nums">
-              <thead id="dis-matrix-thead"></thead>
-              <tbody id="dis-matrix-tbody" class="divide-y divide-slate-100"></tbody>
-              <tfoot id="dis-matrix-tfoot" class="text-[11px] font-extrabold"></tfoot>
-            </table>
-          </div>
-        </div>
-
-      </section>
-
-      <footer class="mt-auto border-t border-slate-200 bg-white/95 px-4 sm:px-6 lg:px-8 py-4">
-        <div class="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-          <img src="footer.png" alt="RENDATIN HST — Komisi Pemilihan Umum Kabupaten Hulu Sungai Tengah" class="h-10 sm:h-12 w-auto object-contain" />
-          <p class="text-[11px] text-slate-500 text-center sm:text-right">© 2026 KPU Kabupaten Hulu Sungai Tengah • SIDAPEM HST</p>
-        </div>
-      </footer>
     </div>
-  </div>
+
+
+
+    <div class="card p-4 space-y-3">
+
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+
+        <div id="arsip-cat-bar" class="flex flex-wrap gap-2">
+
+          <button onclick="setArsipCat('ALL')" data-arsip-cat="ALL" class="arsip-btn subtab-active px-3.5 py-2 rounded-xl text-xs font-bold">Semua Kategori</button>
+
+        </div>
+
+        <input id="arsip-search" type="text" oninput="renderArsipView()" placeholder="Cari judul atau nomor dokumen..." class="px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs w-full md:w-64" />
+
+      </div>
+
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-100">
+
+        <div class="flex items-center gap-2 flex-wrap">
+
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Filter Tahun:</span>
+
+          <div id="arsip-year-bar" class="flex flex-wrap gap-1.5"></div>
+
+        </div>
+
+        <button type="button" onclick="resetArsipFilters()" class="no-print px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold self-start sm:self-auto transition">Reset Filter</button>
+
+      </div>
+
+    </div>
+
+
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <div class="lg:col-span-5 card overflow-hidden flex flex-col">
+
+        <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+
+          <div>
+
+            <h3 class="text-sm font-extrabold text-slate-900">Daftar Jenis &amp; Dokumen</h3>
+
+            <p id="arsip-list-count" class="text-[11px] text-slate-500">0 dokumen</p>
+
+          </div>
+
+          <span class="text-[10px] font-bold uppercase tracking-wider text-brand-800 bg-brand-50 px-2 py-0.5 rounded-md">Klik untuk preview</span>
+
+        </div>
+
+        <div id="arsip-list" class="divide-y divide-slate-100 max-h-[600px] overflow-y-auto"></div>
+
+      </div>
+
+
+
+      <div class="lg:col-span-7 card overflow-hidden flex flex-col lg:sticky lg:top-6">
+
+        <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/70">
+
+          <div class="min-w-0">
+
+            <p class="text-[10px] font-bold uppercase tracking-wider text-brand-800">Live Preview Dokumen</p>
+
+            <h3 id="arsip-preview-title" class="text-sm font-extrabold text-slate-900 truncate">Pilih dokumen di sebelah kiri</h3>
+
+            <p id="arsip-preview-meta" class="text-[11px] text-slate-500 truncate">-</p>
+
+          </div>
+
+          <div id="arsip-preview-actions" class="flex items-center gap-2 shrink-0"></div>
+
+        </div>
+
+        <div class="relative w-full h-[540px] bg-slate-100 flex items-center justify-center">
+
+          <div id="arsip-preview-empty" class="text-center p-6 space-y-2">
+
+            <div class="w-12 h-12 rounded-2xl bg-slate-200 text-slate-500 mx-auto flex items-center justify-center">
+
+              <i data-lucide="file-text" class="w-6 h-6"></i>
+
+            </div>
+
+            <p class="text-sm font-bold text-slate-700">Belum ada dokumen dipilih</p>
+
+            <p class="text-xs text-slate-500">Klik salah satu dokumen pada panel kiri untuk menampilkan pratinjau langsung di sini.</p>
+
+          </div>
+
+          <iframe id="arsip-preview-frame" src="" class="hidden w-full h-full border-0 bg-white" allow="autoplay"></iframe>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </section>
+
+
+
+  <!-- PEMBARUAN 2 & 3: FUNGSI JS ARSIP (data-arsip-idx, setArsipYear, resetArsipFilters, & pengelompokan jenis dokumen) -->
 
   <script>
-    const GEN_ORDER = ['Gen Z', 'Milenial', 'Gen X', 'Boomer', 'Pre-Boomer'];
-    const GEN_MATRIX_COLS = [
-      { key: 'Gen Z', label: 'Gen-Z' },
-      { key: 'Milenial', label: 'Milenial' },
-      { key: 'Gen X', label: 'Gen-X' },
-      { key: 'Boomer', label: 'Baby Boomer' },
-      { key: 'Pre-Boomer', label: 'Pre-Boomer' }
-    ];
-    const state = {
-      view: 'home', dptType: 'Pileg', pdpbMode: 'tw', tpsType: 'Pileg 2024', arsipCat: 'ALL', arsipYear: 'ALL',
-      charts: {}, map: null, mapLayer: null,
-      data: {
-        wilayah: [], timeline: [], pdpb: [], saranBawaslu: [], tps: [], arsip: [],
-        disabilitas: {}, disabilitasDetail: {}, disabilitasKec: {},
-        generasi: [], generasiDetail: {}, generasiKec: {}, genZSeries: []
-      }
-    };
-    const fmt = (n) => new Intl.NumberFormat('id-ID').format(Math.round(Number(n) || 0));
 
-    const valueLabelPlugin = {
-      id: 'sidapemValueLabels',
-      afterDatasetsDatasetsDraw: null,
-      afterDatasetsDraw(chart, args, opts) {
-        if (opts && opts.enabled === false) return;
-        const { ctx } = chart;
-        ctx.save();
-        const type = chart.config.type;
-        if (type === 'doughnut' || type === 'pie') {
-          const meta = chart.getDatasetMeta(0);
-          const ds = chart.data.datasets[0];
-          const total = (ds.data || []).reduce((a, b) => a + (Number(b) || 0), 0) || 1;
-          (meta.data || []).forEach((arc, i) => {
-            const val = Number(ds.data[i] || 0);
-            const pct = (val / total) * 100;
-            if (pct < 4.5) return;
-            const pos = arc.tooltipPosition();
-            ctx.font = '700 10px Inter, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillStyle = '#ffffff';
-            ctx.shadowColor = 'rgba(15,23,42,0.45)';
-            ctx.shadowBlur = 3;
-            ctx.fillText(`${pct.toFixed(1).replace('.', ',')}%`, pos.x, pos.y);
-            ctx.shadowBlur = 0;
-          });
-          ctx.restore();
-          return;
-        }
-        chart.data.datasets.forEach((ds, dIdx) => {
-          if (ds.showLabel === false) return;
-          const meta = chart.getDatasetMeta(dIdx);
-          if (!meta || meta.hidden) return;
-          const isLine = (ds.type || type) === 'line';
-          ctx.font = isLine ? '700 10px Inter, sans-serif' : '700 10px Inter, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'bottom';
-          (meta.data || []).forEach((el, i) => {
-            const val = Number(ds.data[i]);
-            if (!Number.isFinite(val) || val === 0) return;
-            const label = fmt(val);
-            const x = el.x;
-            let y = el.y - (isLine ? 9 : 6);
-            if (isLine && dIdx > 0) y -= 12;
-            ctx.fillStyle = isLine ? '#7f1d1d' : '#0f172a';
-            ctx.strokeStyle = 'rgba(255,255,255,0.92)';
-            ctx.lineWidth = 3;
-            ctx.strokeText(label, x, y);
-            ctx.fillText(label, x, y);
-          });
-        });
-        ctx.restore();
-      }
-    };
-    if (typeof Chart !== 'undefined') {
-      Chart.register(valueLabelPlugin);
-    }
+    function setArsipYear(yr) {
 
-    const num = (v) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); return Number.isFinite(n) ? n : 0; };
-    const normYear = (v) => { const m = String(v ?? '').trim().match(/\b(20\d{2})\b/); return m ? m[1] : String(v ?? '').trim(); };
+      const yearSel = document.getElementById('arsip-year-select');
 
-    function toast(msg) {
-      const el = document.createElement('div');
-      el.className = 'pointer-events-auto px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg';
-      el.textContent = msg;
-      document.getElementById('toast-wrap').appendChild(el);
-      setTimeout(() => el.remove(), 3500);
-    }
-    function toggleSidebar() {
-      document.getElementById('sidebar').classList.toggle('-translate-x-full');
-      document.getElementById('sidebar-backdrop').classList.toggle('hidden');
-    }
-    function toggleGroup(group) {
-      const el = document.getElementById('group-' + group), chev = document.getElementById('chev-' + group);
-      if (!el) return;
-      const willOpen = el.classList.contains('hidden');
-      el.classList.toggle('hidden', !willOpen);
-      if (chev) chev.classList.toggle('rotate-90', willOpen);
-      if (group === 'pdpb') {
-        if (willOpen) openPdpbMode(state.pdpbMode || 'tw');
-        return;
-      }
-      switchView(group, false);
-    }
-    function toggleSubNode(nodeKey) {
-      const el = document.getElementById('node-' + nodeKey), chev = document.getElementById('chev-' + nodeKey);
-      if (!el) return;
-      const willOpen = el.classList.contains('hidden');
-      el.classList.toggle('hidden', !willOpen);
-      if (chev) chev.classList.toggle('rotate-90', willOpen);
-    }
-    function highlightSub(subKey) {
-      document.querySelectorAll('.sub-btn').forEach(b => {
-        b.className = b.dataset.sub === subKey ? 'sub-btn sub-active w-full text-left px-2.5 py-1 rounded-md text-[11px] transition' : 'sub-btn sub-idle w-full text-left px-2.5 py-1 rounded-md text-[11px] transition';
-      });
-    }
-    function switchView(view, closeOtherGroups = true) {
-      state.view = view;
-      document.querySelectorAll('.view-panel').forEach(p => p.classList.add('hidden'));
-      document.getElementById('view-' + view).classList.remove('hidden');
-      if (closeOtherGroups) ['dpt','pdpb','tps','arsip'].forEach(g => { if (g !== view) { document.getElementById('group-' + g)?.classList.add('hidden'); document.getElementById('chev-' + g)?.classList.remove('rotate-90'); } });
-      document.querySelectorAll('.nav-btn').forEach(b => {
-        const isGroup = b.dataset.view === 'dpt' || b.dataset.view === 'pdpb' || b.dataset.view === 'tps';
-        const base = isGroup ? 'nav-btn justify-between transition' : 'nav-btn transition';
-        b.className = b.dataset.view === view ? `${base} nav-active` : `${base} nav-idle`;
-      });
-      if (view === 'dpt') renderDptView();
-      if (view === 'pdpb') renderPdpbView();
-      if (view === 'tps') setTimeout(() => renderTpsView(), 100);
-      if (view === 'arsip') renderArsipView();
-      if (view === 'infografis-generasi') renderInfografisGenerasiView();
-      if (view === 'infografis-disabilitas') renderInfografisDisabilitasView();
-      if (window.innerWidth < 1024) { document.getElementById('sidebar').classList.add('-translate-x-full'); document.getElementById('sidebar-backdrop').classList.add('hidden'); }
-      lucide.createIcons();
-    }
-    function openDptSub(type, period = '') {
-      state.dptType = type;
-      document.getElementById('group-dpt')?.classList.remove('hidden'); document.getElementById('chev-dpt')?.classList.add('rotate-90');
-      const nodeId = type === 'Pileg' ? 'dpt-pileg' : 'dpt-pilkada';
-      document.getElementById('node-' + nodeId)?.classList.remove('hidden'); document.getElementById('chev-' + nodeId)?.classList.add('rotate-90');
-      if (period) highlightSub(`dpt-${type}-${period}`);
-      document.querySelectorAll('.dpt-type-btn').forEach(b => b.className = b.dataset.dptType === type ? 'dpt-type-btn subtab-active px-4 py-2 rounded-xl text-xs font-bold transition' : 'dpt-type-btn subtab-idle px-4 py-2 rounded-xl text-xs font-bold transition');
-      populateDptPeriods(period);
-      document.getElementById('dpt-title').textContent = `Daftar Pemilih Tetap (DPT) — ${period || type}`;
-      switchView('dpt', false);
-    }
-    function twOrderNum(s) {
-      const t = String(s || '').toUpperCase().replace(/\s+/g, '');
-      if (t.includes('IV') || t === 'TW4') return 4;
-      if (t.includes('III') || t === 'TW3') return 3;
-      if (t.includes('II') || t === 'TW2') return 2;
-      if (t.includes('I') || t === 'TW1') return 1;
-      return 99;
-    }
-    function buildPdpbSidebarMenu(activeMode = 'tw') {
-      const container = document.getElementById('group-pdpb');
-      if (!container) return;
-      const items = [
-        { mode: 'tw', label: 'Rekap Per Triwulan' },
-        { mode: 'rekap', label: 'Rekapitulasi' },
-        { mode: 'bawaslu', label: 'Saran Bawaslu' }
-      ];
-      container.innerHTML = items.map(it => `<button onclick="openPdpbMode('${it.mode}')" data-sub="pdpb-${it.mode}" class="sub-btn ${activeMode === it.mode ? 'sub-active' : 'sub-idle'} w-full text-left px-3 py-1.5 rounded-md text-xs transition">${it.label}</button>`).join('');
-      if (typeof lucide !== 'undefined') lucide.createIcons();
-    }
-    function openPdpbMode(mode = 'tw') {
-      state.pdpbMode = (mode === 'home' ? 'tw' : mode) || 'tw';
-      document.getElementById('group-pdpb')?.classList.remove('hidden');
-      document.getElementById('chev-pdpb')?.classList.add('rotate-90');
-      buildPdpbSidebarMenu(state.pdpbMode);
-      document.querySelectorAll('.pdpb-mode-btn').forEach(b => {
-        b.className = b.dataset.pdpbMode === state.pdpbMode
-          ? 'pdpb-mode-btn subtab-active px-3.5 py-2 rounded-xl text-xs font-bold transition'
-          : 'pdpb-mode-btn subtab-idle px-3.5 py-2 rounded-xl text-xs font-bold transition';
-      });
-      const modeLabel = state.pdpbMode === 'rekap' ? 'Rekapitulasi' : state.pdpbMode === 'bawaslu' ? 'Saran Bawaslu' : 'Rekap Per Triwulan';
-      const yr = document.getElementById('pdpb-year-select')?.value || '';
-      document.getElementById('pdpb-title').textContent = yr ? `PDPB ${yr} — ${modeLabel}` : `PDPB — ${modeLabel}`;
-      switchView('pdpb', false);
-    }
-    function openTpsSub(yr, type) {
-      state.tpsType = type;
-      document.getElementById('group-tps')?.classList.remove('hidden'); document.getElementById('chev-tps')?.classList.add('rotate-90');
-      document.getElementById('node-tps-' + yr)?.classList.remove('hidden'); document.getElementById('chev-tps-' + yr)?.classList.add('rotate-90');
-      highlightSub(`tps-${yr}-${type}`);
-      document.querySelectorAll('.tps-type-btn').forEach(b => b.className = b.dataset.tpsType === type ? 'tps-type-btn subtab-active px-4 py-2 rounded-xl text-xs font-bold transition' : 'tps-type-btn subtab-idle px-4 py-2 rounded-xl text-xs font-bold transition');
-      document.getElementById('tps-title').textContent = `Sebaran & Koordinat TPS — ${type}`;
-      switchView('tps', false);
-    }
-    function setArsipCat(cat) { state.arsipCat = cat || 'ALL'; renderArsipView(); }
+      if (yearSel) yearSel.value = yr || 'ALL';
 
-    function normalizeGenCategory(raw) {
-      const s = String(raw || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-      if (!s) return 'Lainnya';
-      if (s.includes('pre boomer') || s.includes('pra boomer') || s.includes('preboomer') || s.includes('lansia')) return 'Pre-Boomer';
-      if (s.includes('boomer')) return 'Boomer';
-      if (s.includes('gen z') || s.includes('generasi z') || s === 'z') return 'Gen Z';
-      if (s.includes('milenial') || s.includes('millennial') || s.includes('gen y') || s.includes('generasi y') || s === 'y') return 'Milenial';
-      if (s.includes('gen x') || s.includes('generasi x') || s === 'x') return 'Gen X';
-      return String(raw || 'Lainnya').trim();
-    }
-    function sortGenCategories(cats) {
-      return [...new Set(cats)].sort((a, b) => {
-        const ia = GEN_ORDER.indexOf(a), ib = GEN_ORDER.indexOf(b);
-        if (ia !== -1 && ib !== -1) return ia - ib;
-        if (ia !== -1) return -1;
-        if (ib !== -1) return 1;
-        return a.localeCompare(b, 'id');
-      });
+      renderArsipView();
+
     }
 
 
-    function parseStageOrder(label) {
-      const s = String(label || '').toUpperCase().trim();
-      const yrMatch = s.match(/\b(20\d{2})\b/);
-      const yr = yrMatch ? Number(yrMatch[1]) : 0;
 
-      let tw = 9;
-      if (/\bTW\s*IV\b|\bTW\s*4\b|\bTW4\b/.test(s)) tw = 4;
-      else if (/\bTW\s*III\b|\bTW\s*3\b|\bTW3\b/.test(s)) tw = 3;
-      else if (/\bTW\s*II\b|\bTW\s*2\b|\bTW2\b/.test(s)) tw = 2;
-      else if (/\bTW\s*I\b|\bTW\s*1\b|\bTW1\b/.test(s)) tw = 1;
+    function resetArsipFilters() {
 
-      let jenisRank = 5;
-      if (s.includes('PILE')) jenisRank = 1;
-      else if (s.includes('PILPRES')) jenisRank = 2;
-      else if (s.includes('PILKADA')) jenisRank = 3;
-      else if (s.includes('PDPB')) jenisRank = 4;
+      state.arsipCat = 'ALL';
 
-      return { yr, jenisRank, tw, raw: s };
+      const yearSel = document.getElementById('arsip-year-select');
+
+      const jenisSel = document.getElementById('arsip-jenis-select');
+
+      const searchEl = document.getElementById('arsip-search');
+
+      if (yearSel) yearSel.value = 'ALL';
+
+      if (jenisSel) jenisSel.value = 'ALL';
+
+      if (searchEl) searchEl.value = '';
+
+      renderArsipView();
+
     }
 
-    function sortStagesChronologically(stages) {
-      return [...new Set(stages)].sort((a, b) => {
-        const oa = parseStageOrder(a);
-        const ob = parseStageOrder(b);
-        if (oa.yr !== ob.yr) return oa.yr - ob.yr;
-        if (oa.jenisRank !== ob.jenisRank) return oa.jenisRank - ob.jenisRank;
-        if (oa.tw !== ob.tw) return oa.tw - ob.tw;
-        return oa.raw.localeCompare(ob.raw, 'id');
-      });
-    }
 
-    function transformData(raw) {
-      const p = raw && raw.data ? raw.data : (raw || {});
-      const wilayah = (p.dim_wilayah || []).map(w => String(w.nama_kecamatan || w.kecamatan || '').toUpperCase()).filter(Boolean);
-      const timeline = p.timeline_dpt || [];
-      const pdpb = (p.pdpb_triwulan || []).map(r => {
-        const rawTw = String(r.triwulan ?? r.tw ?? r.periode_label ?? r.periode ?? '').trim();
-        const rawYr = normYear(r.tahun ?? r.periode ?? rawTw);
-        return Object.assign({}, r, { tahun: rawYr, triwulan: rawTw || 'TW' });
-      });
-      const parseCoord = (v) => {
-        if (v === null || v === undefined) return NaN;
-        let s = String(v).trim().replace(/[°"']/g, '').trim();
-        if (!s) return NaN;
-        if (s.includes(',') && s.includes('.')) s = s.replace(/,/g, '');
-        else if (s.includes(',')) { const parts = s.split(','); s = parts.length === 2 ? `${parts[0].trim()}.${parts[1].trim()}` : s.replace(/,/g, ''); }
-        const n = Number(s);
-        return Number.isFinite(n) ? n : NaN;
-      };
-      const normalizeCoordPair = (rawLat, rawLng, rawPair) => {
-        let lat = parseCoord(rawLat), lng = parseCoord(rawLng);
-        if ((!Number.isFinite(lat) || !Number.isFinite(lng)) && rawPair) {
-          const m = String(rawPair).trim().match(/(-?\d+(?:[.,]\d+)?)\s*[;|\s/]+\s*(-?\d+(?:[.,]\d+)?)/);
-          if (m) { if (!Number.isFinite(lat)) lat = parseCoord(m[1]); if (!Number.isFinite(lng)) lng = parseCoord(m[2]); }
-        }
-        if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) > 90 && Math.abs(lng) <= 90) { const tmp = lat; lat = lng; lng = tmp; }
-        const valid = Number.isFinite(lat) && Number.isFinite(lng) && lat >= -11 && lat <= 6 && lng >= 95 && lng <= 141 && !(lat === -2.58 && lng === 115.38);
-        return valid ? { lat, lng, valid: true } : { lat: null, lng: null, valid: false };
-      };
-      const tps = (p.data_tps || []).map(t => {
-        const coord = normalizeCoordPair(t.latitude, t.longitude, t.koordinat_tps);
-        return {
-          id: t.id, jenis: String(t.jenis_pemilu || '').trim(), periode: String(t.periode_label || '').trim(),
-          kecamatan: String(t.kecamatan || '').toUpperCase(), desa: t.desa_kelurahan || '-', nomor: t.tps || t.no_tps || '-',
-          alamat: t.alamat_tps || t.alamat || '-', lat: coord.lat, lng: coord.lng, coordValid: coord.valid
-        };
-      });
-      const arsip = (p.arsip_dokumen || []).map(a => ({
-        id: a.id, kategori: String(a.kategori_arsip || a.kategori || '').trim(),
-        jenisDokumen: String(a.jenis_dokumen || a.jenis || a.sub_kategori || '').trim(),
-        periode: String(a.periode_tahapan || a.periode || a.tahun || '-').trim(),
-        judul: a.judul_dokumen || a.nama_file || '-', nomor: a.nomor_dokumen || a.nomor_sk || '-',
-        tanggal: a.tanggal_dokumen || a.tanggal_terbit || '-', url: a.link_file || a.url_file || 'https://drive.google.com'
-      }));
 
-      const disabilitas = {}, disabilitasDetail = {}, disabilitasKec = {};
-      (p.dpt_disabilitas || []).forEach(d => {
-        const k = String(d.periode_label || 'Data').trim();
-        const r = String(d.ragam_disabilitas || 'Lainnya').trim();
-        const kec = String(d.kecamatan || '').trim().toUpperCase();
-        const l = num(d.jumlah_l), pr = num(d.jumlah_p), tot = num(d.total) || (l + pr);
-        disabilitas[k] = disabilitas[k] || {};
-        disabilitas[k][r] = (disabilitas[k][r] || 0) + tot;
-        disabilitasDetail[k] = disabilitasDetail[k] || {};
-        disabilitasDetail[k][r] = disabilitasDetail[k][r] || { l: 0, p: 0, total: 0 };
-        disabilitasDetail[k][r].l += l; disabilitasDetail[k][r].p += pr; disabilitasDetail[k][r].total += tot;
-        if (kec) {
-          disabilitasKec[k] = disabilitasKec[k] || {};
-          disabilitasKec[k].ALL = disabilitasKec[k].ALL || {};
-          disabilitasKec[k].ALL[kec] = disabilitasKec[k].ALL[kec] || { l: 0, p: 0, total: 0 };
-          disabilitasKec[k].ALL[kec].l += l; disabilitasKec[k].ALL[kec].p += pr; disabilitasKec[k].ALL[kec].total += tot;
-          disabilitasKec[k][r] = disabilitasKec[k][r] || {};
-          disabilitasKec[k][r][kec] = disabilitasKec[k][r][kec] || { l: 0, p: 0, total: 0 };
-          disabilitasKec[k][r][kec].l += l; disabilitasKec[k][r][kec].p += pr; disabilitasKec[k][r][kec].total += tot;
-        }
-      });
-
-      const genMap = new Map(), genZMap = new Map(), generasiDetail = {}, generasiKec = {};
-      (p.dpt_generasi || []).forEach(g => {
-        const k = String(g.periode_label || 'Data').trim();
-        const cat = normalizeGenCategory(g.kelompok_generasi);
-        const kec = String(g.kecamatan || '').trim().toUpperCase();
-        const l = num(g.jumlah_l), pr = num(g.jumlah_p), val = num(g.total) || (l + pr);
-        if (!genMap.has(k)) genMap.set(k, { tahapan: k, genZ: 0, milenial: 0, genX: 0, boomer: 0, preBoomer: 0, total: 0 });
-        const r = genMap.get(k); r.total += val;
-        if (cat === 'Gen Z') {
-          r.genZ += val;
-          if (!genZMap.has(k)) genZMap.set(k, { tahapan: k, l: 0, p: 0, total: 0 });
-          const gz = genZMap.get(k); gz.l += l; gz.p += pr; gz.total += val;
-        } else if (cat === 'Milenial') r.milenial += val;
-        else if (cat === 'Gen X') r.genX += val;
-        else if (cat === 'Boomer') r.boomer += val;
-        else if (cat === 'Pre-Boomer') r.preBoomer += val;
-
-        generasiDetail[k] = generasiDetail[k] || {};
-        generasiDetail[k][cat] = generasiDetail[k][cat] || { l: 0, p: 0, total: 0 };
-        generasiDetail[k][cat].l += l; generasiDetail[k][cat].p += pr; generasiDetail[k][cat].total += val;
-
-        if (kec) {
-          generasiKec[k] = generasiKec[k] || {};
-          generasiKec[k].ALL = generasiKec[k].ALL || {};
-          generasiKec[k].ALL[kec] = generasiKec[k].ALL[kec] || { l: 0, p: 0, total: 0 };
-          generasiKec[k].ALL[kec].l += l; generasiKec[k].ALL[kec].p += pr; generasiKec[k].ALL[kec].total += val;
-          generasiKec[k][cat] = generasiKec[k][cat] || {};
-          generasiKec[k][cat][kec] = generasiKec[k][cat][kec] || { l: 0, p: 0, total: 0 };
-          generasiKec[k][cat][kec].l += l; generasiKec[k][cat][kec].p += pr; generasiKec[k][cat][kec].total += val;
-        }
-      });
-
-      const saranBawaslu = (p.saran_bawaslu || []).filter(r => Object.values(r || {}).some(v => String(v || '').trim() !== ''));
-      return {
-        wilayah, timeline, pdpb, saranBawaslu, tps, arsip,
-        disabilitas, disabilitasDetail, disabilitasKec,
-        generasi: Array.from(genMap.values()), generasiDetail, generasiKec,
-        genZSeries: Array.from(genZMap.values())
-      };
-    }
-
-    function applyData(raw, notify) {
-      try {
-        state.data = transformData(raw);
-        const dotEl = document.getElementById('db-dot');
-        if (dotEl) dotEl.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]';
-        const kecOpts = `<option value="ALL">Semua Kecamatan (${state.data.wilayah.length || 11})</option>` + state.data.wilayah.map(k => `<option value="${k}">${k}</option>`).join('');
-        document.getElementById('dpt-kec-select').innerHTML = kecOpts;
-        document.getElementById('tps-kec-filter').innerHTML = kecOpts;
-        const yrs = [...new Set(state.data.pdpb.map(r => normYear(r.tahun)))].filter(Boolean).sort().reverse();
-        document.getElementById('pdpb-year-select').innerHTML = yrs.length ? yrs.map(y => `<option value="${y}">Tahun ${y}</option>`).join('') : `<option value="">Tidak ada data</option>`;
-
-        const genStages = sortStagesChronologically(Object.keys(state.data.generasiDetail || {}).filter(k => k && k.toLowerCase() !== 'data'));
-        const genSel = document.getElementById('gen-stage-select');
-        const prevGen = genSel.value;
-        genSel.innerHTML = genStages.map(k => `<option value="${k}">${k}</option>`).join('');
-        if (prevGen && genStages.includes(prevGen)) genSel.value = prevGen;
-
-        const genCats = sortGenCategories(Object.values(state.data.generasiDetail || {}).flatMap(obj => Object.keys(obj || {})));
-        const genCatSel = document.getElementById('gen-cat-select');
-        const prevGenCat = genCatSel.value || 'ALL';
-        genCatSel.innerHTML = `<option value="ALL">Semua Kategori (${genCats.length})</option>` + genCats.map(c => `<option value="${c}">${c}</option>`).join('');
-        if (prevGenCat === 'ALL' || genCats.includes(prevGenCat)) genCatSel.value = prevGenCat;
-
-        const disStages = sortStagesChronologically(Object.keys(state.data.disabilitasDetail || {}).filter(k => k && k.toLowerCase() !== 'data'));
-        const disSel = document.getElementById('dis-stage-select');
-        const prevDis = disSel.value;
-        disSel.innerHTML = disStages.map(k => `<option value="${k}">${k}</option>`).join('');
-        if (prevDis && disStages.includes(prevDis)) disSel.value = prevDis;
-
-        const allRagam = [...new Set(Object.values(state.data.disabilitasDetail || {}).flatMap(obj => Object.keys(obj || {})))];
-        const disCatSel = document.getElementById('dis-cat-select');
-        const prevDisCat = disCatSel.value || 'ALL';
-        disCatSel.innerHTML = `<option value="ALL">Semua Ragam</option>` + allRagam.map(r => `<option value="${r}">${r}</option>`).join('');
-        if (allRagam.includes(prevDisCat)) disCatSel.value = prevDisCat;
-
-        populateDptPeriods(); buildPdpbSidebarMenu(state.pdpbMode || 'tw'); onPdpbYearChange();
-        renderHomeKPIs(); renderDptView(); renderTpsView(); renderArsipView();
-        renderInfografisGenerasiView(); renderInfografisDisabilitasView();
-        if (notify) toast('Data berhasil disinkronkan.');
-      } catch (err) {
-        console.error('applyData error:', err);
-        toast('Error render data: ' + err.message);
-      }
-    }
-   const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyQCZQBOAdklvZT3HgwVUjnMyW_bdFHk0VS6LUcz0TRJyD-fwhpAgfDhUhb0i7omy3v/exec';
-
-function reloadDatabase(notify) {
-  if (typeof google !== 'undefined' && google.script && google.script.run) {
-    google.script.run
-      .withSuccessHandler(res => applyData(res, notify))
-      .withFailureHandler(err => {
-        console.error(err);
-        const st = document.getElementById('db-status');
-        if (st) st.textContent = 'Gagal Koneksi';
-        toast('Error Sheets: ' + (err && err.message ? err.message : err));
-      })
-      .getDashboardData();
-    google.script.run
-      .withSuccessHandler(url => {
-        if (url) document.getElementById('admin-link').href = url + '?page=admin';
-      })
-      .getWebAppUrl();
-    return;
-  }
-
-  if (!GAS_WEBAPP_URL) {
-    toast('GAS_WEBAPP_URL belum diisi.');
-    return;
-  }
-
-  const sep = GAS_WEBAPP_URL.includes('?') ? '&' : '?';
-  fetch(`${GAS_WEBAPP_URL}${sep}action=dashboard&format=json&_t=${Date.now()}`, { cache: 'no-store' })
-    .then(r => {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.json();
-    })
-    .then(res => {
-      applyData(res, notify);
-      const adminLink = document.getElementById('admin-link');
-      if (adminLink) adminLink.href = `${GAS_WEBAPP_URL}?page=admin`;
-    })
-    .catch(err => {
-      console.error('Fetch Web App gagal:', err);
-      const st = document.getElementById('db-status');
-      if (st) {
-        st.textContent = 'Gagal Koneksi';
-        st.classList.remove('hidden');
-      }
-      toast('Gagal ambil data Web App: ' + err.message);
-    });
-}
-
-    function renderHomeKPIs() {
-      const periodMap = {};
-      state.data.timeline.forEach(r => {
-        const lbl = String(r.periode_label || '').trim(), tot = num(r.pemilih_total);
-        if (!lbl) return;
-        if (!periodMap[lbl]) periodMap[lbl] = { label: lbl, total: 0, year: Number(normYear(r.tahun || lbl)) || 0 };
-        periodMap[lbl].total += tot;
-      });
-      const validPeriods = Object.values(periodMap).filter(p => p.total > 0).sort((a, b) => a.year - b.year);
-      if (validPeriods.length) {
-        const last = validPeriods[validPeriods.length - 1];
-        document.getElementById('home-kpi-dpt').textContent = fmt(last.total);
-        document.getElementById('home-kpi-dpt-sub').textContent = last.label;
-      }
-      if (state.data.pdpb.length) {
-        const chained = buildChainedPdpbRows(state.data.pdpb);
-        const yrs = [...new Set(chained.map(r => normYear(r.tahun)))].sort().reverse(), latestY = yrs[0];
-        const rowsY = chained.filter(r => normYear(r.tahun) === latestY);
-        const maxOrd = Math.max(...rowsY.map(r => r._order));
-        const lastRows = rowsY.filter(r => r._order === maxOrd);
-        document.getElementById('home-kpi-pdpb').textContent = fmt(lastRows.reduce((s, r) => s + r._akhirTot, 0));
-        document.getElementById('home-kpi-pdpb-sub').textContent = `${lastRows[0]?.triwulan || 'TW'} ${latestY}`;
-      }
-      document.getElementById('home-kpi-tps').textContent = fmt(state.data.tps.length);
-      document.getElementById('home-kpi-arsip').textContent = fmt(state.data.arsip.length);
-      const gzLast = (state.data.genZSeries || []).slice(-1)[0];
-      const badgeEl = document.getElementById('home-genz-badge');
-      if (badgeEl) badgeEl.textContent = gzLast ? `${fmt(gzLast.total)} (${gzLast.tahapan})` : '-';
-      const canvas = document.getElementById('homeTrendChart');
-      if (canvas && typeof Chart !== 'undefined') {
-        const labels = validPeriods.map(p => p.label), vals = validPeriods.map(p => p.total);
-        if (state.charts.homeTrend) state.charts.homeTrend.destroy();
-        const hCtx = canvas.getContext('2d');
-        const hGrad = hCtx.createLinearGradient(0, 0, 0, 290);
-        hGrad.addColorStop(0, 'rgba(127, 29, 29, 0.28)');
-        hGrad.addColorStop(1, 'rgba(127, 29, 29, 0.01)');
-        state.charts.homeTrend = new Chart(canvas, {
-          type: 'line',
-          data: {
-            labels,
-            datasets: [{
-              label: 'Total Pemilih',
-              data: vals,
-              borderColor: '#7f1d1d',
-              backgroundColor: hGrad,
-              fill: true,
-              tension: 0.42,
-              borderWidth: 3,
-              pointRadius: 5,
-              pointHoverRadius: 7,
-              pointBackgroundColor: '#ffffff',
-              pointBorderColor: '#7f1d1d',
-              pointBorderWidth: 2.5
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            layout: { padding: { top: 24, right: 16, left: 6 } },
-            plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` ${fmt(c.parsed.y)} pemilih` } } },
-            scales: {
-              x: { grid: { display: false }, ticks: { color: '#475569', font: { size: 11, weight: '600' } } },
-              y: { beginAtZero: false, grid: { color: 'rgba(148,163,184,0.18)' }, ticks: { color: '#64748b', callback: (v) => fmt(v) } }
-            }
-          }
-        });
-      }
-    }
-    function populateDptPeriods(targetPeriod = '') {
-      const sel = document.getElementById('dpt-period-select');
-      const labels = [...new Set(state.data.timeline.filter(r => {
-        const j = String(r.jenis_pemilu || '').toLowerCase(), l = String(r.periode_label || '').toLowerCase();
-        return state.dptType === 'Pileg' ? (j.includes('pileg') || l.includes('pileg')) : (j.includes('pilkada') || l.includes('pilkada'));
-      }).map(r => String(r.periode_label || '').trim()))];
-      const prev = targetPeriod || sel.value;
-      sel.innerHTML = labels.map(l => `<option value="${l}">${l}</option>`).join('');
-      if (labels.includes(prev)) sel.value = prev;
-    }
-    function renderDptView() {
-      const period = document.getElementById('dpt-period-select').value, kec = document.getElementById('dpt-kec-select').value;
-      const rows = state.data.timeline.filter(r => String(r.periode_label || '').trim() === period && (kec === 'ALL' || String(r.kecamatan || '').toUpperCase() === kec));
-      document.getElementById('dpt-kpi-total').textContent = fmt(rows.reduce((s, r) => s + num(r.pemilih_total), 0));
-      document.getElementById('dpt-kpi-lk').textContent = fmt(rows.reduce((s, r) => s + num(r.pemilih_l), 0));
-      document.getElementById('dpt-kpi-pr').textContent = fmt(rows.reduce((s, r) => s + num(r.pemilih_p), 0));
-      document.getElementById('dpt-kpi-tps').textContent = fmt(rows.reduce((s, r) => s + num(r.jumlah_tps), 0));
-      document.getElementById('dpt-tbody').innerHTML = rows.length ? rows.map(r => `<tr class="hover:bg-slate-50"><td class="py-2.5 px-4 font-bold">${r.kecamatan || '-'}</td><td class="py-2.5 px-4 text-right text-blue-700">${fmt(r.pemilih_l)}</td><td class="py-2.5 px-4 text-right text-rose-600">${fmt(r.pemilih_p)}</td><td class="py-2.5 px-4 text-right font-bold">${fmt(r.pemilih_total)}</td><td class="py-2.5 px-4 text-right">${fmt(r.jumlah_tps)}</td></tr>`).join('') : `<tr><td colspan="5" class="py-6 px-4 text-center text-slate-500">Tidak ada data.</td></tr>`;
-    }
-    function getDptPilkada2024ByKec() {
-      const map = new Map();
-      (state.data.timeline || []).forEach(r => {
-        const meta = `${r.jenis_pemilu || ''} ${r.periode_label || ''}`.toLowerCase();
-        if (!meta.includes('pilkada') || !meta.includes('2024')) return;
-        const kec = String(r.kecamatan || '').trim().toUpperCase();
-        if (!kec) return;
-        const cur = map.get(kec) || { l: 0, p: 0, total: 0 };
-        const l = num(r.pemilih_l), p = num(r.pemilih_p), tot = num(r.pemilih_total) || (l + p);
-        cur.l += l; cur.p += p; cur.total += tot;
-        map.set(kec, cur);
-      });
-      return map;
-    }
-    function buildChainedPdpbRows(allPdpbRows) {
-      const pilkada2024 = getDptPilkada2024ByKec();
-      const sorted = [...(allPdpbRows || [])].sort((a, b) => {
-        const ya = Number(normYear(a.tahun)) || 0, yb = Number(normYear(b.tahun)) || 0;
-        return ya !== yb ? ya - yb : twOrderNum(a.triwulan) - twOrderNum(b.triwulan);
-      });
-      const lastAkhirByKec = new Map();
-      pilkada2024.forEach((v, k) => lastAkhirByKec.set(k, v));
-      return sorted.map(r => {
-        const kec = String(r.kecamatan || '').trim().toUpperCase(), prev = lastAkhirByKec.get(kec);
-        let aL = num(r.saldo_awal_l), aP = num(r.saldo_awal_p), aTot = num(r.saldo_awal_total) || (aL + aP);
-        if (!aTot && prev) { aL = prev.l; aP = prev.p; aTot = prev.total; }
-        const pot = num(r.baru_potensial_l) + num(r.baru_potensial_p), pin = num(r.baru_pindah_masuk_l) + num(r.baru_pindah_masuk_p);
-        const bTot = num(r.baru_total) || (pot + pin);
-        const men = num(r.tms_meninggal_l) + num(r.tms_meninggal_p), kel = num(r.tms_pindah_l) + num(r.tms_pindah_p);
-        const gan = num(r.tms_ganda_l) + num(r.tms_ganda_p), tni = num(r.tms_tni_l) + num(r.tms_tni_p), pol = num(r.tms_polri_l) + num(r.tms_polri_p);
-        const tTot = num(r.tms_total) || (men + kel + gan + tni + pol);
-        const kk = num(r.ubah_nkk_nik_l) + num(r.ubah_nkk_nik_p), nm = num(r.ubah_nama_l) + num(r.ubah_nama_p);
-        const tl = num(r.ubah_tanggal_l) + num(r.ubah_tanggal_p), sk = num(r.ubah_status_l) + num(r.ubah_status_p);
-        const uRaw = num(r.ubah_total), uSum = kk + nm + tl + sk, uTot = uRaw || uSum, skFinal = (uRaw > 0 && uSum === 0) ? uRaw : sk;
-        let fL = num(r.saldo_akhir_l), fP = num(r.saldo_akhir_p), fTot = num(r.saldo_akhir_total) || (fL + fP);
-        if (!fTot && aTot) fTot = aTot + bTot - tTot;
-        lastAkhirByKec.set(kec, { l: fL, p: fP, total: fTot });
-        return Object.assign({}, r, {
-          _order: twOrderNum(r.triwulan), _awalL: aL, _awalP: aP, _awalTot: aTot,
-          _pot: pot, _pin: pin, _baruTot: bTot, _men: men, _kel: kel, _gan: gan, _tni: tni, _pol: pol, _tmsTot: tTot,
-          _kk: kk, _nm: nm, _tl: tl, _sk: skFinal, _ubahTot: uTot, _akhirL: fL, _akhirP: fP, _akhirTot: fTot
-        });
-      });
-    }
-    function onPdpbYearChange(targetTw = '') {
-      const yr = document.getElementById('pdpb-year-select').value;
-      const tws = [...new Set(state.data.pdpb.filter(r => normYear(r.tahun) === yr).map(r => String(r.triwulan || '').trim()))].sort((a, b) => twOrderNum(a) - twOrderNum(b));
-      const twSel = document.getElementById('pdpb-tw-select');
-      twSel.innerHTML = `<option value="ALL">Semua Triwulan</option>` + tws.map(t => `<option value="${t}">${t}</option>`).join('');
-      if (targetTw && tws.includes(targetTw)) twSel.value = targetTw;
-      renderPdpbView();
-    }
-    function renderPdpbView() {
-      const yr = document.getElementById('pdpb-year-select').value, tw = document.getElementById('pdpb-tw-select').value;
-      const qKec = (document.getElementById('pdpb-kec-search')?.value || '').trim().toLowerCase();
-      const chainedAll = buildChainedPdpbRows(state.data.pdpb);
-      const allYr = chainedAll.filter(r => normYear(r.tahun) === yr && String(r.kecamatan || '').trim() !== '');
-      const rows = tw === 'ALL' ? allYr : allYr.filter(r => String(r.triwulan || '').trim() === tw);
-      const twMap = new Map();
-      allYr.forEach(r => {
-        const k = String(r.triwulan || 'TW').trim();
-        if (!twMap.has(k)) twMap.set(k, { tw: k, order: r._order, awal: 0, baru: 0, tms: 0, ubah: 0, akhir: 0 });
-        const g = twMap.get(k); g.awal += r._awalTot; g.baru += r._baruTot; g.tms += r._tmsTot; g.ubah += r._ubahTot; g.akhir += r._akhirTot;
-      });
-      const grouped = Array.from(twMap.values()).sort((a, b) => a.order - b.order);
-      if (grouped.length) {
-        const src = tw === 'ALL' ? grouped : grouped.filter(g => g.tw === tw);
-        if (src.length) {
-          document.getElementById('pdpb-kpi-awal').textContent = fmt(src[0].awal);
-          document.getElementById('pdpb-kpi-baru').textContent = fmt(src.reduce((s, r) => s + r.baru, 0));
-          document.getElementById('pdpb-kpi-tms').textContent = fmt(src.reduce((s, r) => s + r.tms, 0));
-          document.getElementById('pdpb-kpi-ubah').textContent = fmt(src.reduce((s, r) => s + r.ubah, 0));
-          document.getElementById('pdpb-kpi-akhir').textContent = fmt(src[src.length - 1].akhir);
-        }
-      }
-      if (state.charts.pdpbCombo) state.charts.pdpbCombo.destroy();
-      const pCanvas = document.getElementById('pdpbComboChart');
-      const pCtx = pCanvas.getContext('2d');
-      const gBaru = pCtx.createLinearGradient(0, 0, 0, 320);
-      gBaru.addColorStop(0, '#10b981'); gBaru.addColorStop(1, '#34d399');
-      const gTms = pCtx.createLinearGradient(0, 0, 0, 320);
-      gTms.addColorStop(0, '#f43f5e'); gTms.addColorStop(1, '#fb7185');
-      state.charts.pdpbCombo = new Chart(pCanvas, {
-        data: {
-          labels: grouped.map(g => `${g.tw} ${yr}`),
-          datasets: [
-            { type: 'bar', label: 'Baru (+)', data: grouped.map(g => g.baru), yAxisID: 'yR', backgroundColor: gBaru, borderRadius: 8, maxBarThickness: 38 },
-            { type: 'bar', label: 'TMS (-)', data: grouped.map(g => g.tms), yAxisID: 'yR', backgroundColor: gTms, borderRadius: 8, maxBarThickness: 38 },
-            { type: 'line', label: 'Pemilih Akhir', data: grouped.map(g => g.akhir), yAxisID: 'yL', borderColor: '#7f1d1d', backgroundColor: '#ffffff', tension: 0.42, borderWidth: 3, pointRadius: 5, pointBorderColor: '#7f1d1d', pointBorderWidth: 2.5 }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          layout: { padding: { top: 26, right: 8, left: 4 } },
-          plugins: { legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 10, font: { size: 11, weight: '600' } } } },
-          scales: {
-            x: { grid: { display: false }, ticks: { color: '#334155', font: { size: 11, weight: '600' } } },
-            yL: { position: 'left', ticks: { callback: (v) => fmt(v), color: '#7f1d1d' }, grid: { color: 'rgba(148,163,184,0.16)' } },
-            yR: { position: 'right', grid: { display: false }, ticks: { callback: (v) => fmt(v), color: '#475569' } }
-          }
-        }
-      });
-      const rTitle = document.getElementById('pdpb-rincian-title');
-      if (rTitle) rTitle.textContent = `Rincian Rekapitulasi PDPB ${tw === 'ALL' ? 'Semua Triwulan' : tw} Tahun ${yr || '-'}`;
-      const kecMap = new Map();
-      rows.forEach(r => {
-        const key = String(r.kecamatan || '').trim().toUpperCase();
-        if (!kecMap.has(key)) kecMap.set(key, { kec: key, _minOrder: Infinity, _maxOrder: -Infinity, awal: 0, potensial: 0, pindom: 0, baruTot: 0, meninggal: 0, keluar: 0, ganda: 0, tni: 0, polri: 0, tmsTot: 0, kk: 0, nama: 0, tptLahir: 0, stsKawin: 0, ubahTot: 0, akhirL: 0, akhirP: 0, akhirTot: 0 });
-        const m = kecMap.get(key);
-        if (r._order < m._minOrder) { m._minOrder = r._order; m.awal = r._awalTot; }
-        if (r._order >= m._maxOrder) { m._maxOrder = r._order; m.akhirL = r._akhirL; m.akhirP = r._akhirP; m.akhirTot = r._akhirTot; }
-        m.potensial += r._pot; m.pindom += r._pin; m.baruTot += r._baruTot;
-        m.meninggal += r._men; m.keluar += r._kel; m.ganda += r._gan; m.tni += r._tni; m.polri += r._pol; m.tmsTot += r._tmsTot;
-        m.kk += r._kk; m.nama += r._nm; m.tptLahir += r._tl; m.stsKawin += r._sk; m.ubahTot += r._ubahTot;
-      });
-      const kecRows = Array.from(kecMap.values()).sort((a, b) => a.kec.localeCompare(b.kec, 'id')).filter(m => !qKec || m.kec.toLowerCase().includes(qKec));
-      const sumCol = (fn) => kecRows.reduce((s, m) => s + fn(m), 0);
-      document.getElementById('pdpb-tbody').innerHTML = kecRows.length ? kecRows.map((m, i) => `
-        <tr class="hover:bg-slate-50">
-          <td class="py-2 px-2.5 text-center text-slate-500 border-r border-slate-100">${i + 1}</td>
-          <td class="py-2 px-3 font-bold text-slate-900 border-r border-slate-100 whitespace-nowrap">${m.kec}</td>
-          <td class="py-2 px-2.5 text-right border-r border-slate-100">${fmt(m.awal)}</td>
-          <td class="py-2 px-2 text-right text-emerald-700 bg-emerald-50/30">${fmt(m.potensial)}</td>
-          <td class="py-2 px-2 text-right text-emerald-700 bg-emerald-50/30">${fmt(m.pindom)}</td>
-          <td class="py-2 px-2 text-right font-bold text-emerald-900 bg-emerald-50/70 border-r border-slate-100">${fmt(m.baruTot)}</td>
-          <td class="py-2 px-2 text-right text-rose-700 bg-rose-50/30">${fmt(m.meninggal)}</td>
-          <td class="py-2 px-2 text-right text-rose-700 bg-rose-50/30">${fmt(m.keluar)}</td>
-          <td class="py-2 px-2 text-right text-rose-700 bg-rose-50/30">${fmt(m.ganda)}</td>
-          <td class="py-2 px-2 text-right text-rose-700 bg-rose-50/30">${fmt(m.tni)}</td>
-          <td class="py-2 px-2 text-right text-rose-700 bg-rose-50/30">${fmt(m.polri)}</td>
-          <td class="py-2 px-2 text-right font-bold text-rose-900 bg-rose-50/70 border-r border-slate-100">${fmt(m.tmsTot)}</td>
-          <td class="py-2 px-2 text-right text-amber-700 bg-amber-50/30">${fmt(m.kk)}</td>
-          <td class="py-2 px-2 text-right text-amber-700 bg-amber-50/30">${fmt(m.nama)}</td>
-          <td class="py-2 px-2 text-right text-amber-700 bg-amber-50/30">${fmt(m.tptLahir)}</td>
-          <td class="py-2 px-2 text-right text-amber-700 bg-amber-50/30">${fmt(m.stsKawin)}</td>
-          <td class="py-2 px-2 text-right font-bold text-amber-900 bg-amber-50/70 border-r border-slate-100">${fmt(m.ubahTot)}</td>
-          <td class="py-2 px-2 text-right text-sky-700 bg-sky-50/30">${fmt(m.akhirL)}</td>
-          <td class="py-2 px-2 text-right text-rose-600 bg-sky-50/30">${fmt(m.akhirP)}</td>
-          <td class="py-2 px-2 text-right font-bold text-slate-900 bg-sky-50/70">${fmt(m.akhirTot)}</td>
-        </tr>`).join('') : `<tr><td colspan="20" class="py-6 px-4 text-center text-slate-500">Tidak ada data PDPB.</td></tr>`;
-      document.getElementById('pdpb-tfoot').innerHTML = kecRows.length ? `
-        <tr>
-          <td colspan="2" class="py-2.5 px-3 uppercase">Total Kabupaten</td>
-          <td class="py-2.5 px-2.5 text-right">${fmt(sumCol(m => m.awal))}</td>
-          <td class="py-2.5 px-2 text-right text-emerald-300">${fmt(sumCol(m => m.potensial))}</td>
-          <td class="py-2.5 px-2 text-right text-emerald-300">${fmt(sumCol(m => m.pindom))}</td>
-          <td class="py-2.5 px-2 text-right text-emerald-200">${fmt(sumCol(m => m.baruTot))}</td>
-          <td class="py-2.5 px-2 text-right text-rose-300">${fmt(sumCol(m => m.meninggal))}</td>
-          <td class="py-2.5 px-2 text-right text-rose-300">${fmt(sumCol(m => m.keluar))}</td>
-          <td class="py-2.5 px-2 text-right text-rose-300">${fmt(sumCol(m => m.ganda))}</td>
-          <td class="py-2.5 px-2 text-right text-rose-300">${fmt(sumCol(m => m.tni))}</td>
-          <td class="py-2.5 px-2 text-right text-rose-300">${fmt(sumCol(m => m.polri))}</td>
-          <td class="py-2.5 px-2 text-right text-rose-200">${fmt(sumCol(m => m.tmsTot))}</td>
-          <td class="py-2.5 px-2 text-right text-amber-300">${fmt(sumCol(m => m.kk))}</td>
-          <td class="py-2.5 px-2 text-right text-amber-300">${fmt(sumCol(m => m.nama))}</td>
-          <td class="py-2.5 px-2 text-right text-amber-300">${fmt(sumCol(m => m.tptLahir))}</td>
-          <td class="py-2.5 px-2 text-right text-amber-300">${fmt(sumCol(m => m.stsKawin))}</td>
-          <td class="py-2.5 px-2 text-right text-amber-200">${fmt(sumCol(m => m.ubahTot))}</td>
-          <td class="py-2.5 px-2 text-right text-sky-300">${fmt(sumCol(m => m.akhirL))}</td>
-          <td class="py-2.5 px-2 text-right text-rose-300">${fmt(sumCol(m => m.akhirP))}</td>
-          <td class="py-2.5 px-2 text-right text-amber-300">${fmt(sumCol(m => m.akhirTot))}</td>
-        </tr>` : '';
-      renderPdpbAktifTable(yr, qKec);
-      applyPdpbModeVisibility();
-      renderPdpbBawasluPanel();
-    }
-    function applyPdpbModeVisibility() {
-      const mode = state.pdpbMode || 'tw', view = document.getElementById('view-pdpb');
-      if (!view) return;
-      const cards = view.querySelectorAll(':scope > .card'), kpiGrid = view.querySelector(':scope > .grid');
-      if (kpiGrid) kpiGrid.classList.toggle('hidden', mode === 'bawaslu' || mode === 'rekap');
-      if (cards[1]) cards[1].classList.toggle('hidden', mode === 'bawaslu' || mode === 'rekap');
-      if (cards[2]) cards[2].classList.toggle('hidden', mode === 'bawaslu');
-      if (cards[3]) cards[3].classList.toggle('hidden', mode === 'bawaslu' || mode === 'tw');
-      document.getElementById('pdpb-bawaslu-panel')?.classList.toggle('hidden', mode !== 'bawaslu');
-    }
-    function renderPdpbBawasluPanel() {
-      const tbody = document.getElementById('pdpb-bawaslu-tbody');
-      if (!tbody) return;
-      const yr = document.getElementById('pdpb-year-select')?.value || '', tw = document.getElementById('pdpb-tw-select')?.value || 'ALL';
-      const q = (document.getElementById('pdpb-bawaslu-search')?.value || '').trim().toLowerCase();
-      const rows = (state.data.saranBawaslu || []).filter(r => {
-        const rYr = normYear(r.tahun || r.periode || ''), rTw = String(r.triwulan || r.tw || '').trim();
-        return (!yr || !rYr || rYr === yr) && (tw === 'ALL' || !rTw || rTw.toLowerCase() === tw.toLowerCase()) && (!q || Object.values(r || {}).join(' ').toLowerCase().includes(q));
-      });
-      tbody.innerHTML = rows.length ? rows.map((r, i) => `<tr class="hover:bg-slate-50"><td class="py-2.5 px-4 text-slate-500">${i + 1}</td><td class="py-2.5 px-4 font-semibold whitespace-nowrap">${[r.tahun, r.triwulan || r.tw].filter(Boolean).join(' • ') || '-'}</td><td class="py-2.5 px-4 font-bold text-slate-900">${r.kecamatan || r.wilayah || 'Kabupaten'}</td><td class="py-2.5 px-4 text-slate-700">${r.uraian_saran || r.saran_bawaslu || r.saran || r.uraian || '-'}</td><td class="py-2.5 px-4 text-slate-600">${r.tindak_lanjut || r.respon || '-'}</td><td class="py-2.5 px-4 text-center"><span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">${r.status || r.status_tindak_lanjut || 'Terpantau'}</span></td></tr>`).join('')
-        : `<tr><td colspan="6" class="py-8 px-4 text-center text-slate-500">Belum ada data Saran Bawaslu untuk filter tahun/triwulan ini.</td></tr>`;
-    }
-    function getPdpbAktifMatrix(yr, qKec = '') {
-      const twKeys = ['TW I', 'TW II', 'TW III', 'TW IV'], map = new Map();
-      state.data.pdpb.filter(r => normYear(r.tahun) === yr && String(r.kecamatan || '').trim() !== '').forEach(r => {
-        const kec = String(r.kecamatan || '').trim().toUpperCase();
-        if (qKec && !kec.toLowerCase().includes(qKec)) return;
-        if (!map.has(kec)) map.set(kec, { kec, tw: {} });
-        const rawTw = String(r.triwulan || '').trim().toUpperCase();
-        const slot = rawTw.includes('IV') || rawTw === 'TW4' ? 'TW IV' : rawTw.includes('III') || rawTw === 'TW3' ? 'TW III' : rawTw.includes('II') || rawTw === 'TW2' ? 'TW II' : 'TW I';
-        const entry = map.get(kec).tw[slot] || { lk: 0, pr: 0, tot: 0 };
-        const lk = num(r.saldo_akhir_l), pr = num(r.saldo_akhir_p), tot = num(r.saldo_akhir_total) || (lk + pr);
-        entry.lk += lk; entry.pr += pr; entry.tot += tot;
-        map.get(kec).tw[slot] = entry;
-      });
-      return { twKeys, rows: Array.from(map.values()).sort((a, b) => a.kec.localeCompare(b.kec, 'id')) };
-    }
-    function renderPdpbAktifTable(yr, qKec = '') {
-      const aTitle = document.getElementById('pdpb-aktif-title');
-      if (aTitle) aTitle.textContent = `Rekapitulasi Pemilih Aktif Per Kecamatan Tiap Triwulan (LK | PR | Jumlah) Tahun ${yr || '-'}`;
-      const { twKeys, rows } = getPdpbAktifMatrix(yr, qKec);
-      document.getElementById('pdpb-aktif-tbody').innerHTML = rows.length ? rows.map((m, i) => {
-        const cells = twKeys.map((k, idx) => {
-          const d = m.tw[k] || { lk: 0, pr: 0, tot: 0 };
-          return `<td class="py-2 px-2 text-right text-sky-700">${fmt(d.lk)}</td><td class="py-2 px-2 text-right text-rose-600">${fmt(d.pr)}</td><td class="py-2 px-2 text-right font-bold text-slate-900 ${idx < 3 ? 'border-r border-slate-100' : ''}">${fmt(d.tot)}</td>`;
-        }).join('');
-        return `<tr class="hover:bg-slate-50"><td class="py-2 px-2.5 text-center text-slate-500 border-r border-slate-100">${i + 1}</td><td class="py-2 px-3 font-bold text-slate-900 border-r border-slate-100 whitespace-nowrap">${m.kec}</td>${cells}</tr>`;
-      }).join('') : `<tr><td colspan="14" class="py-6 px-4 text-center text-slate-500">Tidak ada data rekap aktif.</td></tr>`;
-      const totCells = twKeys.map((k, idx) => {
-        const lk = rows.reduce((s, m) => s + (m.tw[k]?.lk || 0), 0), pr = rows.reduce((s, m) => s + (m.tw[k]?.pr || 0), 0), tot = rows.reduce((s, m) => s + (m.tw[k]?.tot || 0), 0);
-        return `<td class="py-2.5 px-2 text-right text-sky-300">${fmt(lk)}</td><td class="py-2.5 px-2 text-right text-rose-300">${fmt(pr)}</td><td class="py-2.5 px-2 text-right ${idx === 3 ? 'bg-amber-950 text-amber-300' : 'text-white'}">${fmt(tot)}</td>`;
-      }).join('');
-      document.getElementById('pdpb-aktif-tfoot').innerHTML = rows.length ? `<tr><td colspan="2" class="py-2.5 px-3 uppercase">Total Kabupaten</td>${totCells}</tr>` : '';
-    }
-    function downloadPdpbAktifCsv() {
-      const yr = document.getElementById('pdpb-year-select').value, { twKeys, rows } = getPdpbAktifMatrix(yr);
-      const header = ['No', 'Kecamatan']; twKeys.forEach(k => header.push(`${k} LK`, `${k} PR`, `${k} Jumlah`));
-      const lines = [header.join(',')];
-      rows.forEach((m, i) => { const row = [i + 1, `"${m.kec}"`]; twKeys.forEach(k => { const d = m.tw[k] || { lk: 0, pr: 0, tot: 0 }; row.push(d.lk, d.pr, d.tot); }); lines.push(row.join(',')); });
-      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' }), url = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href = url; a.download = `rekap-aktif-pdpb-${yr || 'all'}.csv`; a.click(); URL.revokeObjectURL(url);
-    }
-    function syncTpsDesaOptions(typeRows, kec) {
-      const desaSel = document.getElementById('tps-desa-filter'); if (!desaSel) return;
-      const prev = desaSel.value || 'ALL';
-      const desas = [...new Set(typeRows.filter(t => kec === 'ALL' || t.kecamatan === kec).map(t => String(t.desa || '').trim()).filter(d => d && d !== '-'))].sort((a, b) => a.localeCompare(b, 'id'));
-      desaSel.innerHTML = `<option value="ALL">Semua Desa/Kelurahan (${desas.length})</option>` + desas.map(d => `<option value="${d}">${d}</option>`).join('');
-      desaSel.value = desas.includes(prev) ? prev : 'ALL';
-    }
-    function onTpsKecChange() { const desaSel = document.getElementById('tps-desa-filter'); if (desaSel) desaSel.value = 'ALL'; renderTpsView(); }
-    function resetTpsFilters() { document.getElementById('tps-kec-filter').value = 'ALL'; document.getElementById('tps-desa-filter').value = 'ALL'; document.getElementById('tps-search').value = ''; renderTpsView(); }
-    function selectTpsMarker(idx) {
-      const t = (state._tpsRows || [])[idx]; if (!t) return;
-      document.getElementById('tps-sel-title').textContent = `${t.nomor} — ${t.desa} (${t.kecamatan})`;
-      document.getElementById('tps-sel-addr').textContent = t.coordValid ? `${t.alamat} • ${t.lat.toFixed(6)}, ${t.lng.toFixed(6)}` : `${t.alamat} • Koordinat belum tersedia`;
-      document.getElementById('tps-sel-actions').innerHTML = t.coordValid ? `<a href="https://www.google.com/maps?q=${t.lat},${t.lng}" target="_blank" class="px-3 py-1.5 rounded-lg bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold whitespace-nowrap">Google Maps</a>` : '';
-      if (t.coordValid && state.map && state._tpsMarkers && state._tpsMarkers[idx]) { state.map.setView([t.lat, t.lng], 16); state._tpsMarkers[idx].openPopup(); }
-    }
-    function renderTpsView() {
-      const kec = document.getElementById('tps-kec-filter').value || 'ALL', q = (document.getElementById('tps-search').value || '').toLowerCase();
-      const isPilkada = String(state.tpsType || '').toLowerCase().includes('pilkada');
-      const typeRows = state.data.tps.filter(t => { const meta = `${t.jenis} ${t.periode}`.toLowerCase(); return isPilkada ? meta.includes('pilkada') : meta.includes('pileg') || (!meta.includes('pilkada') && !isPilkada); });
-      syncTpsDesaOptions(typeRows, kec);
-      const desa = document.getElementById('tps-desa-filter')?.value || 'ALL';
-      const rows = typeRows.filter(t => (kec === 'ALL' || t.kecamatan === kec) && (desa === 'ALL' || String(t.desa || '').trim() === desa) && (!q || `${t.kecamatan} ${t.desa} ${t.nomor} ${t.alamat}`.toLowerCase().includes(q)));
-      state._tpsRows = rows;
-      const validRows = rows.filter(t => t.coordValid);
-      document.getElementById('tps-map-summary').textContent = `${fmt(validRows.length)} dari ${fmt(rows.length)} TPS terpetakan`;
-      document.getElementById('tps-map-missing').textContent = `${fmt(rows.length - validRows.length)} koordinat belum valid`;
-      document.getElementById('tps-list-count').textContent = `${fmt(rows.length)} TPS tampil`;
-      document.getElementById('tps-tbody').innerHTML = rows.length ? rows.map((t, i) => `<tr onclick="selectTpsMarker(${i})" class="hover:bg-slate-50 cursor-pointer"><td class="py-2 px-3"><div class="font-bold text-slate-900">${t.nomor}</div><div class="text-[11px] text-slate-500">${t.desa} • ${t.kecamatan}</div></td><td class="py-2 px-3 text-[11px] text-slate-600">${t.alamat}</td><td class="py-2 px-2 text-center">${t.coordValid ? `<button onclick="selectTpsMarker(${i})" class="px-2 py-1 rounded-lg bg-brand-800 hover:bg-brand-900 text-white text-[11px] font-bold">Fokus</button>` : `<span class="text-[11px] text-slate-400">-</span>`}</td></tr>`).join('') : `<tr><td colspan="3" class="py-6 px-4 text-center text-slate-500">Tidak ada data TPS untuk filter ini.</td></tr>`;
-      if (state.view === 'tps' && typeof L !== 'undefined') {
-        if (!state.map) { state.map = L.map('tps-map').setView([-2.58, 115.38], 11); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(state.map); state.mapLayer = L.layerGroup().addTo(state.map); }
-        state.mapLayer.clearLayers(); state._tpsMarkers = {}; const bounds = [];
-        rows.forEach((t, idx) => {
-          if (!t.coordValid) return;
-          const marker = L.circleMarker([t.lat, t.lng], { radius: 7, color: '#7f1d1d', weight: 2, fillColor: '#dc2626', fillOpacity: 0.9 })
-            .bindPopup(`<div style="min-width:190px;font-family:Inter,sans-serif"><div style="font-size:12px;font-weight:800;color:#7f1d1d">${t.nomor}</div><div style="font-size:11px;font-weight:600;color:#0f172a;margin-top:2px">${t.desa}, ${t.kecamatan}</div><div style="font-size:11px;color:#475569;margin-top:4px">${t.alamat}</div></div>`)
-            .on('click', () => selectTpsMarker(idx)).addTo(state.mapLayer);
-          state._tpsMarkers[idx] = marker; bounds.push([t.lat, t.lng]);
-        });
-        if (bounds.length === 1) state.map.setView(bounds[0], 15);
-        else if (bounds.length > 1) state.map.fitBounds(bounds, { padding: [24, 24], maxZoom: 14 });
-        setTimeout(() => state.map.invalidateSize(), 120);
-      }
-    }
     function syncArsipFilters() {
-      const yearSel = document.getElementById('arsip-year-select'), jenisSel = document.getElementById('arsip-jenis-select'), catBar = document.getElementById('arsip-cat-bar');
-      if (!yearSel || !jenisSel || !catBar) return;
-      const years = [...new Set(state.data.arsip.map(a => normYear(`${a.periode} ${a.tanggal}`)).filter(Boolean))].sort().reverse();
-      const prevYear = yearSel.value || 'ALL'; yearSel.innerHTML = `<option value="ALL">Semua Tahun</option>` + years.map(y => `<option value="${y}">Tahun ${y}</option>`).join(''); yearSel.value = years.includes(prevYear) ? prevYear : 'ALL';
-      const jenisList = [...new Set(state.data.arsip.map(a => a.jenisDokumen).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id'));
-      const prevJenis = jenisSel.value || 'ALL'; jenisSel.innerHTML = `<option value="ALL">Semua Jenis Dokumen</option>` + jenisList.map(j => `<option value="${j}">${j}</option>`).join(''); jenisSel.value = jenisList.includes(prevJenis) ? prevJenis : 'ALL';
-      const cats = [...new Set(state.data.arsip.map(a => a.kategori).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id'));
-      if (state.arsipCat !== 'ALL' && !cats.includes(state.arsipCat)) state.arsipCat = 'ALL';
-      catBar.innerHTML = ['ALL', ...cats].map(c => `<button onclick="setArsipCat('${c.replace(/'/g, "\\'")}')" data-arsip-cat="${c}" class="arsip-btn ${state.arsipCat === c ? 'subtab-active' : 'subtab-idle'} px-3.5 py-2 rounded-xl text-xs font-bold transition">${c === 'ALL' ? 'Semua Kategori' : c}</button>`).join('');
+
+      const rows = state.data.arsip || [];
+
+      const yearSel = document.getElementById('arsip-year-select');
+
+      const jenisSel = document.getElementById('arsip-jenis-select');
+
+      const yearBar = document.getElementById('arsip-year-bar');
+
+      const catBar = document.getElementById('arsip-cat-bar');
+
+
+
+      const years = [...new Set(rows.map(a => normYear(`${a.tanggal} ${a.periode}`)).filter(y => /^20\d{2}$/.test(y)))].sort().reverse();
+
+      if (yearSel) {
+
+        const curY = yearSel.value || 'ALL';
+
+        yearSel.innerHTML = `<option value="ALL">Semua Tahun</option>` + years.map(y => `<option value="${y}">Tahun ${y}</option>`).join('');
+
+        if (curY === 'ALL' || years.includes(curY)) yearSel.value = curY;
+
+      }
+
+      if (yearBar) {
+
+        const activeY = yearSel ? yearSel.value : 'ALL';
+
+        yearBar.innerHTML = [
+
+          `<button type="button" onclick="setArsipYear('ALL')" class="${activeY === 'ALL' ? 'subtab-active' : 'subtab-idle'} px-2.5 py-1 rounded-lg text-[11px] font-bold transition">Semua</button>`,
+
+          ...years.map(y => `<button type="button" onclick="setArsipYear('${y}')" class="${activeY === y ? 'subtab-active' : 'subtab-idle'} px-2.5 py-1 rounded-lg text-[11px] font-bold transition">${y}</button>`)
+
+        ].join('');
+
+      }
+
+
+
+      const jenisList = [...new Set(rows.map(a => a.jenisDokumen).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id'));
+
+      if (jenisSel) {
+
+        const curJ = jenisSel.value || 'ALL';
+
+        jenisSel.innerHTML = `<option value="ALL">Semua Jenis Dokumen</option>` + jenisList.map(j => `<option value="${j}">${j}</option>`).join('');
+
+        if (curJ === 'ALL' || jenisList.includes(curJ)) jenisSel.value = curJ;
+
+      }
+
+
+
+      const cats = [...new Set(rows.map(a => a.kategori).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id'));
+
+      if (catBar) {
+
+        catBar.innerHTML = [
+
+          `<button onclick="setArsipCat('ALL')" data-arsip-cat="ALL" class="arsip-btn ${state.arsipCat === 'ALL' ? 'subtab-active' : 'subtab-idle'} px-3.5 py-2 rounded-xl text-xs font-bold transition">Semua Kategori</button>`,
+
+          ...cats.map(c => `<button onclick="setArsipCat('${c.replace(/'/g, "\\'")}')" data-arsip-cat="${c}" class="arsip-btn ${state.arsipCat === c ? 'subtab-active' : 'subtab-idle'} px-3.5 py-2 rounded-xl text-xs font-bold transition">${c}</button>`)
+
+        ].join('');
+
+      }
+
     }
-    function toPreviewUrl(rawUrl) {
-      const u = String(rawUrl || '').trim();
-      if (!u) return '';
-      const driveFile = u.match(/drive\.google\.com\/file\/d\/([^\/?#]+)/i);
-      if (driveFile) return `https://drive.google.com/file/d/${driveFile[1]}/preview`;
-      const driveOpen = u.match(/drive\.google\.com\/(?:open|uc)\?.*id=([^&]+)/i);
-      if (driveOpen) return `https://drive.google.com/file/d/${driveOpen[1]}/preview`;
-      const gDoc = u.match(/docs\.google\.com\/(document|spreadsheets|presentation)\/d\/([^\/?#]+)/i);
-      if (gDoc) return `https://docs.google.com/${gDoc[1]}/d/${gDoc[2]}/preview`;
-      return u;
-    }
+
+
+
     function selectArsipPreview(idx) {
-      const a = (state._arsipRows || [])[idx];
+
+      const list = window._arsipFiltered || [];
+
+      const a = list[idx];
+
       if (!a) return;
-      state._arsipSelectedIdx = idx;
-      document.querySelectorAll('.arsip-item-btn').forEach((btn, i) => {
-        btn.className = i === idx
-          ? 'arsip-item-btn w-full text-left p-4 bg-brand-50/70 border-l-4 border-l-brand-800 transition flex items-start justify-between gap-3'
-          : 'arsip-item-btn w-full text-left p-4 hover:bg-slate-50 border-l-4 border-l-transparent transition flex items-start justify-between gap-3';
+
+
+
+      document.querySelectorAll('.arsip-item-btn').forEach(btn => {
+
+        const isActive = Number(btn.dataset.arsipIdx) === idx;
+
+        btn.className = isActive
+
+          ? 'arsip-item-btn w-full text-left px-4 py-3.5 bg-brand-50/70 border-l-4 border-l-brand-800 transition flex items-start justify-between gap-3'
+
+          : 'arsip-item-btn w-full text-left px-4 py-3.5 hover:bg-slate-50 border-l-4 border-l-transparent transition flex items-start justify-between gap-3';
+
       });
-      document.getElementById('arsip-preview-title').textContent = a.judul || 'Dokumen Tanpa Judul';
-      document.getElementById('arsip-preview-meta').textContent = [a.kategori, a.jenisDokumen, a.periode, a.nomor !== '-' ? `No: ${a.nomor}` : '', a.tanggal !== '-' ? a.tanggal : ''].filter(Boolean).join(' • ');
-      const actions = document.getElementById('arsip-preview-actions');
-      if (actions) {
-        actions.innerHTML = a.url ? `<a href="${a.url}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> Buka Tab Baru</a>` : '';
-      }
+
+
+
+      document.getElementById('arsip-preview-title').textContent = a.judul || 'Dokumen';
+
+      document.getElementById('arsip-preview-meta').textContent = [a.kategori, a.jenisDokumen, a.periode, a.nomor !== '-' ? `No: ${a.nomor}` : ''].filter(Boolean).join(' • ');
+
+
+
+      const rawUrl = String(a.url || '').trim();
+
+      const driveMatch = rawUrl.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || rawUrl.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+
+      const previewUrl = driveMatch ? `https://drive.google.com/file/d/${driveMatch[1]}/preview` : rawUrl;
+
+
+
       const frame = document.getElementById('arsip-preview-frame');
+
       const empty = document.getElementById('arsip-preview-empty');
-      const pUrl = toPreviewUrl(a.url);
-      if (frame && empty) {
-        if (pUrl) {
-          empty.classList.add('hidden');
-          frame.classList.remove('hidden');
-          if (frame.src !== pUrl) frame.src = pUrl;
-        } else {
-          frame.classList.add('hidden');
-          frame.src = '';
-          empty.classList.remove('hidden');
-        }
+
+      if (previewUrl) {
+
+        frame.src = previewUrl;
+
+        frame.classList.remove('hidden');
+
+        empty.classList.add('hidden');
+
+      } else {
+
+        frame.src = '';
+
+        frame.classList.add('hidden');
+
+        empty.classList.remove('hidden');
+
       }
-      if (typeof lucide !== 'undefined') lucide.createIcons();
+
+
+
+      document.getElementById('arsip-preview-actions').innerHTML = rawUrl
+
+        ? `<a href="${rawUrl}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-brand-800 hover:bg-brand-900 text-white text-[11px] font-bold inline-flex items-center gap-1.5 transition">Buka Tab Baru</a>`
+
+        : '';
+
     }
-    function parseArsipDateScore(a) {
-      const raw = String(a?.tanggal || '').trim();
-      const months = {
-        jan: 1, januari: 1, feb: 2, februari: 2, mar: 3, maret: 3, apr: 4, april: 4,
-        mei: 5, may: 5, jun: 6, juni: 6, jul: 7, juli: 7, agu: 8, agustus: 8, aug: 8,
-        sep: 9, september: 9, okt: 10, oktober: 10, oct: 10, nov: 11, nopember: 11, november: 11,
-        des: 12, desember: 12, dec: 12
-      };
-      if (raw && raw !== '-') {
-        const iso = raw.match(/\b(20\d{2})[-/](\d{1,2})[-/](\d{1,2})\b/);
-        if (iso) return Number(iso[1]) * 10000 + Number(iso[2]) * 100 + Number(iso[3]);
-        const dmy = raw.match(/\b(\d{1,2})[-/](\d{1,2})[-/](20\d{2})\b/);
-        if (dmy) return Number(dmy[3]) * 10000 + Number(dmy[2]) * 100 + Number(dmy[1]);
-        const idText = raw.toLowerCase().match(/(\d{1,2})\s+([a-z]+)\s+(20\d{2})/);
-        if (idText && months[idText[2]]) return Number(idText[3]) * 10000 + months[idText[2]] * 100 + Number(idText[1]);
-        const parsed = Date.parse(raw);
-        if (!Number.isNaN(parsed)) {
-          const d = new Date(parsed);
-          return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
-        }
-      }
-      const p = String(a?.periode || '').toUpperCase();
-      const yr = Number(normYear(`${raw} ${p}`) || 0);
-      const tw = p.includes('IV') || p.includes('4') ? 4 : p.includes('III') || p.includes('3') ? 3 : p.includes('II') || p.includes('2') ? 2 : p.includes('I') || p.includes('1') ? 1 : 0;
-      return yr * 10000 + tw * 100;
-    }
+
+
+
     function renderArsipView() {
+
       syncArsipFilters();
-      const yr = document.getElementById('arsip-year-select')?.value || 'ALL', jenis = document.getElementById('arsip-jenis-select')?.value || 'ALL', q = (document.getElementById('arsip-search')?.value || '').toLowerCase();
-      const rows = state.data.arsip
-        .filter(a => (state.arsipCat === 'ALL' || a.kategori.toLowerCase() === state.arsipCat.toLowerCase()) && (jenis === 'ALL' || a.jenisDokumen.toLowerCase() === jenis.toLowerCase()) && (yr === 'ALL' || `${a.periode} ${a.tanggal}`.includes(yr)) && (!q || `${a.kategori} ${a.jenisDokumen} ${a.judul} ${a.nomor}`.toLowerCase().includes(q)))
-        .sort((a, b) => {
-          const ja = String(a.jenisDokumen || a.kategori || 'ZZZ').trim().toLowerCase();
-          const jb = String(b.jenisDokumen || b.kategori || 'ZZZ').trim().toLowerCase();
-          if (ja !== jb) return ja.localeCompare(jb, 'id');
-          const da = parseArsipDateScore(a), db = parseArsipDateScore(b);
-          if (da !== db) return db - da;
-          return String(b.judul || '').localeCompare(String(a.judul || ''), 'id');
-        });
-      state._arsipRows = rows;
+
+      const q = (document.getElementById('arsip-search')?.value || '').trim().toLowerCase();
+
+      const yr = document.getElementById('arsip-year-select')?.value || 'ALL';
+
+      const jns = document.getElementById('arsip-jenis-select')?.value || 'ALL';
+
+
+
+      const rows = (state.data.arsip || []).filter(a => {
+
+        const okCat = state.arsipCat === 'ALL' || a.kategori === state.arsipCat;
+
+        const okYr = yr === 'ALL' || normYear(`${a.tanggal} ${a.periode}`) === yr;
+
+        const okJns = jns === 'ALL' || a.jenisDokumen === jns;
+
+        const okQ = !q || `${a.judul} ${a.nomor} ${a.kategori} ${a.jenisDokumen} ${a.periode}`.toLowerCase().includes(q);
+
+        return okCat && okYr && okJns && okQ;
+
+      });
+
+
+
+      window._arsipFiltered = rows;
+
       const countEl = document.getElementById('arsip-list-count');
-      if (countEl) countEl.textContent = `${fmt(rows.length)} dokumen ditemukan`;
+
+      if (countEl) countEl.textContent = `${rows.length} dokumen`;
+
+
+
       const listEl = document.getElementById('arsip-list');
+
       if (!listEl) return;
+
+
+
       if (!rows.length) {
-        listEl.innerHTML = `<div class="p-8 text-center text-xs text-slate-500">Tidak ada arsip yang sesuai dengan filter.</div>`;
-        const frame = document.getElementById('arsip-preview-frame');
-        const empty = document.getElementById('arsip-preview-empty');
-        if (frame) { frame.classList.add('hidden'); frame.src = ''; }
-        if (empty) empty.classList.remove('hidden');
-        document.getElementById('arsip-preview-title').textContent = 'Tidak ada dokumen';
-        document.getElementById('arsip-preview-meta').textContent = '-';
-        document.getElementById('arsip-preview-actions').innerHTML = '';
+
+        listEl.innerHTML = `<div class="p-8 text-center text-xs text-slate-500">Tidak ada dokumen arsip yang sesuai filter.</div>`;
+
         return;
+
       }
-      const jenisCounter = {};
-      listEl.innerHTML = rows.map((a, i) => {
-        const jKey = String(a.jenisDokumen || a.kategori || 'Umum').trim().toLowerCase();
-        jenisCounter[jKey] = (jenisCounter[jKey] || 0) + 1;
-        const noUrut = jenisCounter[jKey];
-        return `
-        <button type="button" onclick="selectArsipPreview(${i})" class="arsip-item-btn w-full text-left p-4 hover:bg-slate-50 border-l-4 border-l-transparent transition flex items-start justify-between gap-3">
-          <div class="min-w-0 space-y-1">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="w-5 h-5 rounded-full bg-slate-900 text-white text-[10px] font-extrabold inline-flex items-center justify-center shrink-0">${noUrut}</span>
-              <span class="px-2 py-0.5 rounded bg-brand-50 text-brand-800 text-[10px] font-extrabold uppercase">${a.kategori || 'Arsip'}</span>
-              ${a.jenisDokumen ? `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold">${a.jenisDokumen}</span>` : ''}
-              ${a.periode && a.periode !== '-' ? `<span class="text-[10px] font-semibold text-slate-500">${a.periode}</span>` : ''}
+
+
+
+      const groups = [];
+
+      const groupMap = new Map();
+
+      rows.forEach((a, i) => {
+
+        const label = String(a.jenisDokumen || a.kategori || 'Umum').trim() || 'Umum';
+
+        const key = label.toLowerCase();
+
+        if (!groupMap.has(key)) {
+
+          const g = { key, label, items: [] };
+
+          groupMap.set(key, g);
+
+          groups.push(g);
+
+        }
+
+        groupMap.get(key).items.push({ item: a, idx: i });
+
+      });
+
+
+
+      listEl.innerHTML = groups.map(g => {
+
+        const itemsHtml = g.items.map(({ item: a, idx: i }, pos) => `
+
+          <button type="button" data-arsip-idx="${i}" onclick="selectArsipPreview(${i})" class="arsip-item-btn w-full text-left px-4 py-3.5 hover:bg-slate-50 border-l-4 border-l-transparent transition flex items-start justify-between gap-3">
+
+            <div class="min-w-0 space-y-1">
+
+              <div class="flex flex-wrap items-center gap-1.5">
+
+                <span class="w-5 h-5 rounded-full bg-slate-900 text-white text-[10px] font-extrabold inline-flex items-center justify-center shrink-0">${pos + 1}</span>
+
+                <span class="px-2 py-0.5 rounded bg-brand-50 text-brand-800 text-[10px] font-extrabold uppercase">${a.kategori || 'Arsip'}</span>
+
+                ${a.periode && a.periode !== '-' ? `<span class="text-[10px] font-semibold text-slate-500">${a.periode}</span>` : ''}
+
+              </div>
+
+              <p class="text-xs sm:text-sm font-bold text-slate-900 leading-snug">${a.judul}</p>
+
+              <p class="text-[11px] text-slate-500 font-mono truncate">${[a.nomor && a.nomor !== '-' ? `No: ${a.nomor}` : '', a.tanggal && a.tanggal !== '-' ? a.tanggal : ''].filter(Boolean).join(' • ') || 'Tanpa nomor / tanggal'}</p>
+
             </div>
-            <p class="text-xs sm:text-sm font-bold text-slate-900 leading-snug">${a.judul}</p>
-            <p class="text-[11px] text-slate-500 font-mono truncate">${[a.nomor && a.nomor !== '-' ? `No: ${a.nomor}` : '', a.tanggal && a.tanggal !== '-' ? a.tanggal : ''].filter(Boolean).join(' • ') || 'Tanpa nomor / tanggal'}</p>
-          </div>
-          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0 mt-1"></i>
-        </button>`;
-      }).join('');
-      const targetIdx = (typeof state._arsipSelectedIdx === 'number' && state._arsipSelectedIdx < rows.length) ? state._arsipSelectedIdx : 0;
-      selectArsipPreview(targetIdx);
-    }
 
-    function getStageKecPemilihMap(stage) {
-      const stageStr = String(stage || '').trim().toLowerCase();
-      const yr = normYear(stage);
-      const map = new Map();
-      let rows = (state.data.timeline || []).filter(r => String(r.periode_label || '').trim().toLowerCase() === stageStr);
-      if (!rows.length && yr) rows = (state.data.timeline || []).filter(r => normYear(r.tahun || r.periode_label) === yr);
-      rows.forEach(r => {
-        const k = String(r.kecamatan || '').trim().toUpperCase();
-        if (!k) return;
-        const cur = map.get(k) || { l: 0, p: 0, total: 0 };
-        const l = num(r.pemilih_l), p = num(r.pemilih_p), tot = num(r.pemilih_total) || (l + p);
-        cur.l += l; cur.p += p; cur.total += tot;
-        map.set(k, cur);
-      });
-      if (!map.size && yr) {
-        (state.data.pdpb || []).forEach(r => {
-          if (normYear(r.tahun) !== yr) return;
-          const k = String(r.kecamatan || '').trim().toUpperCase();
-          if (!k) return;
-          const cur = map.get(k) || { l: 0, p: 0, total: 0 };
-          const l = num(r.saldo_akhir_l), p = num(r.saldo_akhir_p), tot = num(r.saldo_akhir_total) || (l + p);
-          cur.l += l; cur.p += p; cur.total += tot;
-          map.set(k, cur);
-        });
-      }
-      return map;
-    }
+            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0 mt-1"></i>
 
-    function buildKecDistribution(stage, totalL, totalP, sourceKecMap) {
-      const kecs = state.data.wilayah.length
-        ? state.data.wilayah
-        : ['BARABAI','BATANG ALAI SELATAN','BATANG ALAI TIMUR','BATANG ALAI UTARA','BATU BENAWA','HANTAKAN','HARUYAN','LABUAN AMAS SELATAN','LABUAN AMAS UTARA','LIMPASU','PANDAWAN'];
-      const pemilihMap = getStageKecPemilihMap(stage);
-      const hasDirect = sourceKecMap && Object.keys(sourceKecMap).length > 0;
+          </button>`).join('');
 
-      let demoRows, isEstimated = false, hasWeights = true;
-      if (hasDirect) {
-        const list = kecs.map(k => {
-          const l = num(sourceKecMap[k]?.l), p = num(sourceKecMap[k]?.p);
-          const total = num(sourceKecMap[k]?.total) || (l + p);
-          return { kec: k, l, p, total };
-        });
-        const sum = list.reduce((s, r) => s + r.total, 0) || 1;
-        demoRows = list.map(r => Object.assign({}, r, { pct: (r.total / sum) * 100 }));
-      } else {
-        isEstimated = true;
-        const weights = kecs.map(k => pemilihMap.get(k)?.total || 0);
-        hasWeights = weights.some(v => v > 0);
-        const effWeights = hasWeights ? weights : kecs.map(() => 1);
-        const wSum = effWeights.reduce((s, v) => s + v, 0) || 1;
-        let accL = 0, accP = 0;
-        demoRows = kecs.map((k, i) => {
-          const isLast = i === kecs.length - 1;
-          const l = isLast ? Math.max(0, totalL - accL) : Math.round((totalL * effWeights[i]) / wSum);
-          const p = isLast ? Math.max(0, totalP - accP) : Math.round((totalP * effWeights[i]) / wSum);
-          accL += l; accP += p;
-          return { kec: k, l, p, total: l + p, pct: (effWeights[i] / wSum) * 100 };
-        });
-      }
 
-      const rows = demoRows.map(r => {
-        const pm = pemilihMap.get(r.kec) || { l: 0, p: 0, total: 0 };
-        return Object.assign({}, r, { pemL: pm.l, pemP: pm.p, pemTotal: pm.total });
-      });
 
-      return { rows, isEstimated, hasWeights, hasPemilihStage: pemilihMap.size > 0 };
-    }
-
-    function getStageCatKecMap(stageKec, catKey) {
-      if (!stageKec) return null;
-      if (stageKec[catKey] && Object.keys(stageKec[catKey]).length) return stageKec[catKey];
-      const normTarget = normalizeGenCategory(catKey);
-      for (const k of Object.keys(stageKec)) {
-        if (k !== 'ALL' && normalizeGenCategory(k) === normTarget && Object.keys(stageKec[k] || {}).length) {
-          return stageKec[k];
-        }
-      }
-      return null;
-    }
-
-    function getFallbackCatStatFromOtherStages(stages, currentStage, catKey) {
-      const target = normalizeGenCategory(catKey);
-      const ordered = [...stages].reverse().filter(s => s !== currentStage);
-      for (const s of ordered) {
-        const obj = state.data.generasiDetail?.[s] || {};
-        for (const k of Object.keys(obj)) {
-          if (normalizeGenCategory(k) === target) {
-            const st = obj[k] || { l: 0, p: 0, total: 0 };
-            const l = num(st.l), p = num(st.p), tot = num(st.total) || (l + p);
-            if (tot > 0) return { l, p, total: tot, fromStage: s };
-          }
-        }
-      }
-      return null;
-    }
-
-    function renderInfografisGenerasiView() {
-      const detail = state.data.generasiDetail || {};
-      const stages = sortStagesChronologically(Object.keys(detail).filter(k => k && k.toLowerCase() !== 'data'));
-      const stage = document.getElementById('gen-stage-select')?.value || stages[stages.length - 1] || '-';
-      const catFilter = document.getElementById('gen-cat-select')?.value || 'ALL';
-      const stageObj = detail[stage] || {};
-      const cats = sortGenCategories([...Object.keys(stageObj), ...GEN_ORDER]);
-
-      let totL = 0, totP = 0, totAll = 0;
-      cats.forEach(c => {
-        if (catFilter !== 'ALL' && normalizeGenCategory(c) !== normalizeGenCategory(catFilter)) return;
-        const it = stageObj[c] || { l: 0, p: 0, total: 0 };
-        totL += num(it.l); totP += num(it.p); totAll += num(it.total) || (num(it.l) + num(it.p));
-      });
-      const lPct = totAll ? (totL / totAll) * 100 : 0, pPct = totAll ? (totP / totAll) * 100 : 0;
-
-      const idx = stages.indexOf(stage);
-      const prevStage = idx > 0 ? stages[idx - 1] : null;
-      const prevTot = prevStage ? Object.entries(detail[prevStage] || {}).reduce((s, [c, v]) => s + (catFilter === 'ALL' || normalizeGenCategory(c) === normalizeGenCategory(catFilter) ? (num(v.total) || (num(v.l) + num(v.p))) : 0), 0) : null;
-      const delta = prevTot !== null ? totAll - prevTot : 0;
-
-      document.getElementById('gen-hero-sub').textContent = `Tahapan ${stage} • Kategori: ${catFilter === 'ALL' ? 'Semua Generasi' : catFilter}`;
-      document.getElementById('gen-kpi-tot').textContent = fmt(totAll);
-      document.getElementById('gen-kpi-tot-sub').textContent = `Tahapan ${stage}`;
-      document.getElementById('gen-kpi-l').textContent = fmt(totL);
-      document.getElementById('gen-kpi-l-pct').textContent = `${lPct.toFixed(1).replace('.', ',')}%`;
-      document.getElementById('gen-kpi-p').textContent = fmt(totP);
-      document.getElementById('gen-kpi-p-pct').textContent = `${pPct.toFixed(1).replace('.', ',')}%`;
-      document.getElementById('gen-bar-l').style.width = `${Math.min(100, lPct)}%`;
-      document.getElementById('gen-bar-p').style.width = `${Math.min(100, pPct)}%`;
-      const genDeltaEl = document.getElementById('gen-kpi-delta');
-      const genDeltaSubEl = document.getElementById('gen-kpi-delta-sub');
-      if (prevStage && prevTot > 0) {
-        const dPct = ((delta / prevTot) * 100).toFixed(2).replace('.', ',');
-        genDeltaEl.textContent = `${delta >= 0 ? '+' : ''}${fmt(delta)}`;
-        genDeltaSubEl.textContent = `${delta >= 0 ? '+' : ''}${dPct}% vs ${prevStage}`;
-      } else if (prevStage) {
-        genDeltaEl.textContent = '0';
-        genDeltaSubEl.textContent = `Data ${prevStage} masih kosong`;
-      } else {
-        genDeltaEl.textContent = '-';
-        genDeltaSubEl.textContent = 'Menunggu input TW I–III';
-      }
-
-      const seriesL = stages.map(s => Object.entries(detail[s] || {}).reduce((acc, [c, v]) => acc + (catFilter === 'ALL' || normalizeGenCategory(c) === normalizeGenCategory(catFilter) ? num(v.l) : 0), 0));
-      const seriesP = stages.map(s => Object.entries(detail[s] || {}).reduce((acc, [c, v]) => acc + (catFilter === 'ALL' || normalizeGenCategory(c) === normalizeGenCategory(catFilter) ? num(v.p) : 0), 0));
-      if (state.charts.genStage) state.charts.genStage.destroy();
-      state.charts.genStage = new Chart(document.getElementById('genStageChart'), {
-        type: 'bar',
-        data: {
-          labels: stages,
-          datasets: [
-            { label: 'Laki-Laki', data: seriesL, backgroundColor: '#0284c7', borderRadius: 8, maxBarThickness: 48 },
-            { label: 'Perempuan', data: seriesP, backgroundColor: '#e11d48', borderRadius: 8, maxBarThickness: 48 }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          layout: { padding: { top: 24 } },
-          plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 16, font: { size: 11, weight: '600' } } } },
-          scales: {
-            x: { grid: { display: false } },
-            y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,0.16)' }, ticks: { callback: (v) => fmt(v) } }
-          }
-        }
-      });
-
-      const activeCats = sortGenCategories(Object.keys(stageObj));
-      if (state.charts.genCat) state.charts.genCat.destroy();
-      const genDoughnutVals = activeCats.map(c => num(stageObj[c]?.total) || (num(stageObj[c]?.l) + num(stageObj[c]?.p)));
-      const genDoughnutSum = genDoughnutVals.reduce((a, b) => a + b, 0);
-      state.charts.genCat = new Chart(document.getElementById('genCatDoughnut'), {
-        type: 'doughnut',
-        data: {
-          labels: activeCats.map((c, i) => `${c} (${fmt(genDoughnutVals[i])})`),
-          datasets: [{ data: genDoughnutVals, backgroundColor: ['#4f46e5','#0284c7','#059669','#d97706','#e11d48','#64748b'], borderWidth: 2.5, borderColor: '#fff', hoverOffset: 6 }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          cutout: '56%',
-          plugins: {
-            legend: { position: 'bottom', labels: { usePointStyle: true, padding: 12, font: { size: 11, weight: '600' } } },
-            tooltip: { callbacks: { label: (ctx) => { const v = Number(ctx.parsed || 0); const pct = genDoughnutSum ? ((v / genDoughnutSum) * 100).toFixed(1).replace('.', ',') : '0'; return ` ${fmt(v)} (${pct}%)`; } } }
-          }
-        }
-      });
-
-      const catSum = activeCats.reduce((s, c) => s + (num(stageObj[c]?.total) || (num(stageObj[c]?.l) + num(stageObj[c]?.p))), 0) || 1;
-      document.getElementById('gen-cat-sub').textContent = `Tahapan ${stage} • ${activeCats.length} kategori`;
-      document.getElementById('gen-cat-tbody').innerHTML = activeCats.length ? activeCats.map(c => {
-        const it = stageObj[c] || { l: 0, p: 0, total: 0 }, tot = num(it.total) || (num(it.l) + num(it.p)), pct = (tot / catSum) * 100;
-        return `<tr class="${catFilter === c ? 'bg-indigo-50/70 font-bold' : 'hover:bg-slate-50'}"><td class="py-2 px-3">${c}</td><td class="py-2 px-3 text-right text-sky-700">${fmt(it.l)}</td><td class="py-2 px-3 text-right text-rose-600">${fmt(it.p)}</td><td class="py-2 px-3 text-right font-bold">${fmt(tot)}</td><td class="py-2 px-3 text-right text-slate-600">${pct.toFixed(1).replace('.', ',')}%</td></tr>`;
-      }).join('') : `<tr><td colspan="5" class="py-6 px-3 text-center text-slate-500">Belum ada data kategori.</td></tr>`;
-
-      const kecs = state.data.wilayah.length
-        ? state.data.wilayah
-        : ['BARABAI','BATANG ALAI SELATAN','BATANG ALAI TIMUR','BATANG ALAI UTARA','BATU BENAWA','HANTAKAN','HARUYAN','LABUAN AMAS SELATAN','LABUAN AMAS UTARA','LIMPASU','PANDAWAN'];
-      const stageKec = state.data.generasiKec?.[stage] || {};
-      const pemilihMap = getStageKecPemilihMap(stage);
-      const weights = kecs.map(k => pemilihMap.get(k)?.total || 0);
-      const hasWeights = weights.some(v => v > 0);
-      const effWeights = hasWeights ? weights : kecs.map(() => 1);
-      const wSum = effWeights.reduce((a, b) => a + b, 0) || kecs.length;
-
-      const colSources = {};
-      const fallbackStagesUsed = [];
-      let directCount = 0;
-
-      GEN_MATRIX_COLS.forEach(col => {
-        const directMap = getStageCatKecMap(stageKec, col.key);
-        const directSum = directMap
-          ? kecs.reduce((s, k) => s + num(directMap[k]?.l) + num(directMap[k]?.p), 0)
-          : 0;
-
-        if (directMap && directSum > 0) {
-          colSources[col.key] = { type: 'direct', map: directMap };
-          directCount++;
-          return;
-        }
-
-        const curStat = stageObj[col.key] || { l: 0, p: 0, total: 0 };
-        let statL = num(curStat.l), statP = num(curStat.p);
-        let fromStage = null;
-
-        if (statL + statP === 0) {
-          const fb = getFallbackCatStatFromOtherStages(stages, stage, col.key);
-          if (fb) {
-            statL = fb.l; statP = fb.p; fromStage = fb.fromStage;
-            fallbackStagesUsed.push(`${col.label}: ${fromStage}`);
-          }
-        }
-
-        const distMap = {};
-        let accL = 0, accP = 0;
-        kecs.forEach((kec, i) => {
-          const isLast = i === kecs.length - 1;
-          const l = isLast ? Math.max(0, statL - accL) : Math.round((statL * effWeights[i]) / wSum);
-          const p = isLast ? Math.max(0, statP - accP) : Math.round((statP * effWeights[i]) / wSum);
-          accL += l; accP += p;
-          distMap[kec] = { l, p };
-        });
-        colSources[col.key] = { type: fromStage ? 'fallback' : 'prop', map: distMap };
-      });
-
-      const matrixRows = kecs.map((kec, idx) => {
-        const cells = {};
-        let rowSum = 0;
-        GEN_MATRIX_COLS.forEach(col => {
-          const d = colSources[col.key]?.map?.[kec] || { l: 0, p: 0 };
-          const l = num(d.l), p = num(d.p);
-          cells[col.key] = { l, p };
-          rowSum += l + p;
-        });
-        return { no: idx + 1, kec, cells, total: rowSum };
-      });
-
-      if (directCount === GEN_MATRIX_COLS.length) {
-        document.getElementById('gen-kec-note').textContent = `Rekap langsung per kecamatan (${stage}) — 11 Kecamatan Kabupaten Hulu Sungai Tengah`;
-      } else if (fallbackStagesUsed.length) {
-        document.getElementById('gen-kec-note').textContent = `Rekap ${stage} + fallback proporsional (${fallbackStagesUsed.join(', ')}) — lengkapi di sheet dpt_generasi untuk data murni`;
-      } else {
-        document.getElementById('gen-kec-note').textContent = `Rekap ${stage} (kolom kosong dilengkapi proporsional sebaran pemilih) — 11 Kecamatan HST`;
-      }
-
-      document.getElementById('gen-kec-tbody').innerHTML = matrixRows.map(r => {
-        const colsHtml = GEN_MATRIX_COLS.map((col, cIdx) => {
-          const d = r.cells[col.key] || { l: 0, p: 0 };
-          const hi = catFilter !== 'ALL' && normalizeGenCategory(catFilter) !== col.key ? 'opacity-45' : '';
-          const srcTag = colSources[col.key]?.type !== 'direct' ? 'italic text-slate-600' : '';
-          return `
-            <td class="py-1.5 px-1.5 text-right border-r border-slate-200 ${hi} ${srcTag}">${fmt(d.l)}</td>
-            <td class="py-1.5 px-1.5 text-right ${cIdx === GEN_MATRIX_COLS.length - 1 ? 'border-r border-slate-300' : 'border-r border-slate-200'} ${hi} ${srcTag}">${fmt(d.p)}</td>`;
-        }).join('');
         return `
-          <tr class="hover:bg-slate-50">
-            <td class="py-1.5 px-2 text-center text-slate-500 border-r border-slate-200">${r.no}</td>
-            <td class="py-1.5 px-3 font-bold text-slate-900 border-r border-slate-200 whitespace-nowrap">${r.kec}</td>
-            ${colsHtml}
-            <td class="py-1.5 px-2.5 text-right font-extrabold text-slate-950 bg-slate-50">${fmt(r.total)}</td>
-          </tr>`;
+
+          <div class="border-b border-slate-200 last:border-b-0">
+
+            <div class="sticky top-0 z-10 px-4 py-2 bg-slate-100/95 backdrop-blur border-b border-slate-200 flex items-center justify-between">
+
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-brand-900">${g.label}</span>
+
+              <span class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[10px] font-bold text-slate-700 tabular-nums">${g.items.length} dok</span>
+
+            </div>
+
+            <div class="divide-y divide-slate-100">${itemsHtml}</div>
+
+          </div>`;
+
       }).join('');
 
-      const colTotals = {};
-      let grandTotal = 0;
-      GEN_MATRIX_COLS.forEach(col => {
-        const l = matrixRows.reduce((s, r) => s + r.cells[col.key].l, 0);
-        const p = matrixRows.reduce((s, r) => s + r.cells[col.key].p, 0);
-        colTotals[col.key] = { l, p, lp: l + p };
-        grandTotal += l + p;
-      });
-      const safeGrand = grandTotal || 1;
 
-      const jumlahCells = GEN_MATRIX_COLS.map((col, cIdx) => `
-        <td class="py-2 px-1.5 text-right bg-slate-900 text-sky-300 border-r border-slate-700">${fmt(colTotals[col.key].l)}</td>
-        <td class="py-2 px-1.5 text-right bg-slate-900 text-rose-300 ${cIdx === GEN_MATRIX_COLS.length - 1 ? 'border-r border-slate-600' : 'border-r border-slate-700'}">${fmt(colTotals[col.key].p)}</td>`
-      ).join('');
 
-      const pctCells = GEN_MATRIX_COLS.map((col, cIdx) => `
-        <td class="py-1.5 px-1.5 text-right bg-slate-800 text-slate-200 border-r border-slate-700">${((colTotals[col.key].l / safeGrand) * 100).toFixed(2).replace('.', ',')}%</td>
-        <td class="py-1.5 px-1.5 text-right bg-slate-800 text-slate-200 ${cIdx === GEN_MATRIX_COLS.length - 1 ? 'border-r border-slate-600' : 'border-r border-slate-700'}">${((colTotals[col.key].p / safeGrand) * 100).toFixed(2).replace('.', ',')}%</td>`
-      ).join('');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
 
-      const lpCells = GEN_MATRIX_COLS.map((col, cIdx) => `
-        <td colspan="2" class="py-1.5 px-2 text-center bg-slate-950 text-amber-300 ${cIdx === GEN_MATRIX_COLS.length - 1 ? 'border-r border-slate-700' : 'border-r border-slate-800'}">${fmt(colTotals[col.key].lp)}</td>`
-      ).join('');
-
-      const pctLpCells = GEN_MATRIX_COLS.map((col, cIdx) => `
-        <td colspan="2" class="py-1.5 px-2 text-center bg-slate-900 text-amber-200 ${cIdx === GEN_MATRIX_COLS.length - 1 ? 'border-r border-slate-700' : 'border-r border-slate-800'}">${((colTotals[col.key].lp / safeGrand) * 100).toFixed(2).replace('.', ',')}%</td>`
-      ).join('');
-
-      document.getElementById('gen-kec-tfoot').innerHTML = `
-        <tr>
-          <td colspan="2" class="py-2 px-3 bg-slate-900 text-white uppercase">JUMLAH</td>
-          ${jumlahCells}
-          <td class="py-2 px-2.5 text-right bg-brand-900 text-amber-300">${fmt(grandTotal)}</td>
-        </tr>
-        <tr>
-          <td colspan="2" class="py-1.5 px-3 bg-slate-800 text-slate-200">Persentase</td>
-          ${pctCells}
-          <td rowspan="3" class="py-2 px-2.5 text-right align-middle bg-slate-950 text-emerald-300">100,00%</td>
-        </tr>
-        <tr>
-          <td colspan="2" class="py-1.5 px-3 bg-slate-950 text-white uppercase">TOTAL L+P</td>
-          ${lpCells}
-        </tr>
-        <tr>
-          <td colspan="2" class="py-1.5 px-3 bg-slate-900 text-slate-200 uppercase">PERSENTASE L+P</td>
-          ${pctLpCells}
-        </tr>`;
     }
 
-    function setDisabilitasCategory(cat) {
-      const sel = document.getElementById('dis-cat-select');
-      if (sel) sel.value = cat || 'ALL';
-      renderInfografisDisabilitasView();
-    }
-    function renderDisabilitasTabs(stageObj, cats, catFilter) {
-      const wrap = document.getElementById('dis-kec-tabs');
-      if (!wrap) return;
-      const allTotal = cats.reduce((s, c) => s + (num(stageObj[c]?.total) || (num(stageObj[c]?.l) + num(stageObj[c]?.p))), 0);
-      const escapeAttr = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-      const items = [{ key: 'ALL', label: 'Semua Ragam', total: allTotal }].concat(
-        cats.map(c => {
-          const it = stageObj[c] || { l: 0, p: 0, total: 0 };
-          return { key: c, label: c, total: num(it.total) || (num(it.l) + num(it.p)) };
-        })
-      );
-      wrap.innerHTML = items.map(it => {
-        const active = catFilter === it.key;
-        const cls = active ? 'dis-tab-active' : 'dis-tab-idle';
-        const badgeCls = active ? 'bg-amber-400 text-slate-950' : 'bg-slate-200/80 text-slate-700';
-        return `<button type="button" role="tab" aria-selected="${active}" onclick="setDisabilitasCategory('${escapeAttr(it.key)}')" class="${cls} inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[11px] font-bold transition cursor-pointer">
-          <span>${escapeAttr(it.label)}</span>
-          <span class="${badgeCls} px-1.5 py-0.5 rounded-md text-[10px] font-extrabold tabular-nums">${fmt(it.total)}</span>
-        </button>`;
-      }).join('');
-    }
-    function renderInfografisDisabilitasView() {
-      const detail = state.data.disabilitasDetail || {};
-      const stages = sortStagesChronologically(Object.keys(detail).filter(k => k && k.toLowerCase() !== 'data'));
-      const stage = document.getElementById('dis-stage-select')?.value || stages[stages.length - 1] || '-';
-      const catFilter = document.getElementById('dis-cat-select')?.value || 'ALL';
-      const stageObj = detail[stage] || {};
-      const cats = Object.keys(stageObj).sort((a, b) => (stageObj[b].total || 0) - (stageObj[a].total || 0));
-
-      let totL = 0, totP = 0, totAll = 0;
-      cats.forEach(c => {
-        if (catFilter !== 'ALL' && c !== catFilter) return;
-        totL += num(stageObj[c].l); totP += num(stageObj[c].p); totAll += num(stageObj[c].total) || (num(stageObj[c].l) + num(stageObj[c].p));
-      });
-      const lPct = totAll ? (totL / totAll) * 100 : 0, pPct = totAll ? (totP / totAll) * 100 : 0;
-
-      const idx = stages.indexOf(stage);
-      const prevStage = idx > 0 ? stages[idx - 1] : null;
-      const prevTot = prevStage ? Object.entries(detail[prevStage] || {}).reduce((s, [c, v]) => s + (catFilter === 'ALL' || c === catFilter ? (num(v.total) || (num(v.l) + num(v.p))) : 0), 0) : null;
-      const delta = prevTot !== null ? totAll - prevTot : 0;
-
-      document.getElementById('dis-hero-sub').textContent = `Tahapan ${stage} • Ragam: ${catFilter === 'ALL' ? 'Semua Ragam Disabilitas' : catFilter}`;
-      document.getElementById('dis-kpi-tot').textContent = fmt(totAll);
-      document.getElementById('dis-kpi-tot-sub').textContent = `Tahapan ${stage}`;
-      document.getElementById('dis-kpi-l').textContent = fmt(totL);
-      document.getElementById('dis-kpi-l-pct').textContent = `${lPct.toFixed(1).replace('.', ',')}%`;
-      document.getElementById('dis-kpi-p').textContent = fmt(totP);
-      document.getElementById('dis-kpi-p-pct').textContent = `${pPct.toFixed(1).replace('.', ',')}%`;
-      document.getElementById('dis-bar-l').style.width = `${Math.min(100, lPct)}%`;
-      document.getElementById('dis-bar-p').style.width = `${Math.min(100, pPct)}%`;
-      const disDeltaEl = document.getElementById('dis-kpi-delta');
-      const disDeltaSubEl = document.getElementById('dis-kpi-delta-sub');
-      if (prevStage && prevTot > 0) {
-        const dPct = ((delta / prevTot) * 100).toFixed(2).replace('.', ',');
-        disDeltaEl.textContent = `${delta >= 0 ? '+' : ''}${fmt(delta)}`;
-        disDeltaSubEl.textContent = `${delta >= 0 ? '+' : ''}${dPct}% vs ${prevStage}`;
-      } else if (prevStage) {
-        disDeltaEl.textContent = '0';
-        disDeltaSubEl.textContent = `Data ${prevStage} masih kosong`;
-      } else {
-        disDeltaEl.textContent = '-';
-        disDeltaSubEl.textContent = 'Menunggu input TW I–III';
-      }
-
-      const seriesL = stages.map(s => Object.entries(detail[s] || {}).reduce((acc, [c, v]) => acc + (catFilter === 'ALL' || c === catFilter ? num(v.l) : 0), 0));
-      const seriesP = stages.map(s => Object.entries(detail[s] || {}).reduce((acc, [c, v]) => acc + (catFilter === 'ALL' || c === catFilter ? num(v.p) : 0), 0));
-      if (state.charts.disStage) state.charts.disStage.destroy();
-      state.charts.disStage = new Chart(document.getElementById('disStageChart'), {
-        type: 'bar',
-        data: {
-          labels: stages,
-          datasets: [
-            { label: 'Laki-Laki', data: seriesL, backgroundColor: '#0284c7', borderRadius: 8, maxBarThickness: 48 },
-            { label: 'Perempuan', data: seriesP, backgroundColor: '#e11d48', borderRadius: 8, maxBarThickness: 48 }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          layout: { padding: { top: 24 } },
-          plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 16, font: { size: 11, weight: '600' } } } },
-          scales: {
-            x: { grid: { display: false } },
-            y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,0.16)' }, ticks: { callback: (v) => fmt(v) } }
-          }
-        }
-      });
-
-      if (state.charts.disD) state.charts.disD.destroy();
-      const disDoughnutVals = cats.map(c => num(stageObj[c]?.total) || (num(stageObj[c]?.l) + num(stageObj[c]?.p)));
-      const disDoughnutSum = disDoughnutVals.reduce((a, b) => a + b, 0);
-      state.charts.disD = new Chart(document.getElementById('disDoughnut'), {
-        type: 'doughnut',
-        data: {
-          labels: cats.map((c, i) => `${c} (${fmt(disDoughnutVals[i])})`),
-          datasets: [{ data: disDoughnutVals, backgroundColor: ['#7f1d1d','#0284c7','#d97706','#059669','#4f46e5','#e11d48'], borderWidth: 2.5, borderColor: '#fff', hoverOffset: 6 }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          cutout: '56%',
-          plugins: {
-            legend: { position: 'bottom', labels: { usePointStyle: true, padding: 12, font: { size: 11, weight: '600' } } },
-            tooltip: { callbacks: { label: (ctx) => { const v = Number(ctx.parsed || 0); const pct = disDoughnutSum ? ((v / disDoughnutSum) * 100).toFixed(1).replace('.', ',') : '0'; return ` ${fmt(v)} (${pct}%)`; } } }
-          }
-        }
-      });
-
-      const catSum = cats.reduce((s, c) => s + (num(stageObj[c]?.total) || (num(stageObj[c]?.l) + num(stageObj[c]?.p))), 0) || 1;
-      document.getElementById('dis-cat-sub').textContent = `Tahapan ${stage} • ${cats.length} ragam disabilitas`;
-      document.getElementById('dis-cat-tbody').innerHTML = cats.length ? cats.map(c => {
-        const it = stageObj[c] || { l: 0, p: 0, total: 0 }, tot = num(it.total) || (num(it.l) + num(it.p)), pct = (tot / catSum) * 100;
-        return `<tr class="${catFilter === c ? 'bg-amber-50/70 font-bold' : 'hover:bg-slate-50'}"><td class="py-2 px-3">${c}</td><td class="py-2 px-3 text-right text-sky-700">${fmt(it.l)}</td><td class="py-2 px-3 text-right text-rose-600">${fmt(it.p)}</td><td class="py-2 px-3 text-right font-bold">${fmt(tot)}</td><td class="py-2 px-3 text-right text-slate-600">${pct.toFixed(1).replace('.', ',')}%</td></tr>`;
-      }).join('') : `<tr><td colspan="5" class="py-6 px-3 text-center text-slate-500">Belum ada data disabilitas.</td></tr>`;
-
-      renderDisabilitasTabs(stageObj, cats, catFilter);
-      const activeLabel = catFilter === 'ALL' ? 'Semua Ragam' : catFilter;
-      document.getElementById('dis-kec-title').textContent = `Sebaran Wilayah & Rekap Kecamatan (${activeLabel})`;
-      document.getElementById('dis-kec-badge').textContent = `${activeLabel} • ${fmt(totAll)} (${fmt(totL)} L / ${fmt(totP)} P)`;
-
-      const kecMap = state.data.disabilitasKec?.[stage]?.[catFilter] || state.data.disabilitasKec?.[stage]?.ALL || null;
-      const { rows: kecRows, isEstimated, hasWeights, hasPemilihStage } = buildKecDistribution(stage, totL, totP, kecMap);
-      document.getElementById('dis-kec-note').textContent =
-        (!isEstimated ? `Rekap langsung per kecamatan (${stage} • ${activeLabel})` : hasWeights ? `Estimasi proporsional berdasarkan sebaran pemilih (${stage} • ${activeLabel})` : `Estimasi merata sementara (${stage} • ${activeLabel})`)
-        + (hasPemilihStage ? ' • Pemilih tahapan dari DPT/PDPB' : ' • Data pemilih tahapan belum tersedia');
-
-      document.getElementById('dis-kec-tbody').innerHTML = kecRows.map((r, i) => `
-        <tr class="hover:bg-slate-50">
-          <td class="py-2 px-2.5 text-slate-500 border-r border-slate-100">${i + 1}</td>
-          <td class="py-2 px-3 font-bold text-slate-900 border-r border-slate-100 whitespace-nowrap">${r.kec}</td>
-          <td class="py-2 px-2 text-right text-slate-600 bg-slate-50/50">${fmt(r.pemL)}</td>
-          <td class="py-2 px-2 text-right text-slate-600 bg-slate-50/50">${fmt(r.pemP)}</td>
-          <td class="py-2 px-2 text-right font-semibold text-slate-800 bg-slate-50 border-r border-slate-100">${fmt(r.pemTotal)}</td>
-          <td class="py-2 px-2 text-right text-sky-700">${fmt(r.l)}</td>
-          <td class="py-2 px-2 text-right text-rose-600">${fmt(r.p)}</td>
-          <td class="py-2 px-2 text-right font-bold text-amber-900 border-r border-slate-100">${fmt(r.total)}</td>
-          <td class="py-2 px-2.5 text-right text-slate-600">${r.pct.toFixed(1).replace('.', ',')}%</td>
-        </tr>`).join('');
-
-      document.getElementById('dis-kec-tfoot').innerHTML = `
-        <tr>
-          <td colspan="2" class="py-2.5 px-3 uppercase">Total Kabupaten</td>
-          <td class="py-2.5 px-2 text-right text-slate-300">${fmt(kecRows.reduce((s, r) => s + r.pemL, 0))}</td>
-          <td class="py-2.5 px-2 text-right text-slate-300">${fmt(kecRows.reduce((s, r) => s + r.pemP, 0))}</td>
-          <td class="py-2.5 px-2 text-right text-white">${fmt(kecRows.reduce((s, r) => s + r.pemTotal, 0))}</td>
-          <td class="py-2.5 px-2 text-right text-sky-300">${fmt(kecRows.reduce((s, r) => s + r.l, 0))}</td>
-          <td class="py-2.5 px-2 text-right text-rose-300">${fmt(kecRows.reduce((s, r) => s + r.p, 0))}</td>
-          <td class="py-2.5 px-2 text-right text-amber-300">${fmt(kecRows.reduce((s, r) => s + r.total, 0))}</td>
-          <td class="py-2.5 px-2.5 text-right">100%</td>
-        </tr>`;
-
-      renderDisabilitasMatrix(stage, cats, stageObj);
-    }
-
-    function renderDisabilitasMatrix(stage, cats, stageObj) {
-      const thead = document.getElementById('dis-matrix-thead');
-      const tbody = document.getElementById('dis-matrix-tbody');
-      const tfoot = document.getElementById('dis-matrix-tfoot');
-      const badge = document.getElementById('dis-matrix-badge');
-      const note = document.getElementById('dis-matrix-note');
-      if (!thead || !tbody || !tfoot) return;
-
-      const kecs = state.data.wilayah.length
-        ? state.data.wilayah
-        : ['BARABAI','BATANG ALAI SELATAN','BATANG ALAI TIMUR','BATANG ALAI UTARA','BATU BENAWA','HANTAKAN','HARUYAN','LABUAN AMAS SELATAN','LABUAN AMAS UTARA','LIMPASU','PANDAWAN'];
-
-      const stageKec = state.data.disabilitasKec?.[stage] || {};
-      const activeCats = cats.length ? cats : ['Disabilitas Sensorik', 'Rungu', 'Wicara', 'Fisik', 'Intelektual', 'Mental'];
-      const pemilihMap = getStageKecPemilihMap(stage);
-      const weights = kecs.map(k => pemilihMap.get(k)?.total || 0);
-      const hasWeights = weights.some(v => v > 0);
-      const effWeights = hasWeights ? weights : kecs.map(() => 1);
-      const wSum = effWeights.reduce((a, b) => a + b, 0) || kecs.length;
-
-      const colMaps = {};
-      let directCount = 0;
-
-      activeCats.forEach(cat => {
-        const direct = stageKec[cat];
-        const directSum = direct ? kecs.reduce((s, k) => s + (num(direct[k]?.total) || (num(direct[k]?.l) + num(direct[k]?.p))), 0) : 0;
-        if (direct && directSum > 0) {
-          const m = {};
-          kecs.forEach(k => {
-            m[k] = num(direct[k]?.total) || (num(direct[k]?.l) + num(direct[k]?.p));
-          });
-          colMaps[cat] = { direct: true, map: m };
-          directCount++;
-        } else {
-          const tot = num(stageObj[cat]?.total) || (num(stageObj[cat]?.l) + num(stageObj[cat]?.p));
-          const m = {};
-          let acc = 0;
-          kecs.forEach((k, i) => {
-            const val = (i === kecs.length - 1) ? Math.max(0, tot - acc) : Math.round((tot * effWeights[i]) / wSum);
-            acc += val;
-            m[k] = val;
-          });
-          colMaps[cat] = { direct: false, map: m };
-        }
-      });
-
-      if (badge) badge.textContent = `${stage} • ${activeCats.length} Ragam`;
-      if (note) {
-        note.textContent = directCount === activeCats.length
-          ? `Rekap langsung per kecamatan (${stage}) — 11 Kecamatan HST`
-          : `Sebagian kolom dihitung proporsional dari total tahapan (${stage}) — lengkapi kolom kecamatan di sheet dpt_disabilitas untuk angka murni`;
-      }
-
-      thead.innerHTML = `
-        <tr class="bg-brand-900 text-white text-[10px] uppercase">
-          <th class="py-2 px-2 text-center border-r border-white/15 w-9">No</th>
-          <th class="py-2 px-2.5 border-r border-white/15 whitespace-nowrap">Kecamatan</th>
-          ${activeCats.map(c => `<th class="py-2 px-2 text-center align-middle border-r border-white/15 whitespace-normal leading-tight break-words max-w-[96px]">${c}</th>`).join('')}
-          <th class="py-2 px-2.5 text-right bg-slate-900 text-amber-300 whitespace-nowrap">Jumlah</th>
-        </tr>`;
-
-      const colTotals = {};
-      activeCats.forEach(c => colTotals[c] = 0);
-      let grandTotal = 0;
-
-      tbody.innerHTML = kecs.map((kec, i) => {
-        let rowSum = 0;
-        const cells = activeCats.map(c => {
-          const v = colMaps[c]?.map?.[kec] || 0;
-          rowSum += v;
-          colTotals[c] += v;
-          const styleCls = colMaps[c]?.direct ? 'text-slate-800' : 'italic text-slate-500';
-          return `<td class="py-2 px-2.5 text-right border-r border-slate-100 ${styleCls}">${fmt(v)}</td>`;
-        }).join('');
-        grandTotal += rowSum;
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="py-2 px-2.5 text-center text-slate-500 border-r border-slate-100">${i + 1}</td>
-            <td class="py-2 px-3 font-bold text-slate-900 border-r border-slate-100 whitespace-nowrap">${kec}</td>
-            ${cells}
-            <td class="py-2 px-3 text-right font-extrabold text-brand-900 bg-slate-50">${fmt(rowSum)}</td>
-          </tr>`;
-      }).join('');
-
-      const safeGrand = grandTotal || 1;
-      tfoot.innerHTML = `
-        <tr class="bg-slate-950 text-white">
-          <td colspan="2" class="py-2.5 px-3 uppercase">JUMLAH</td>
-          ${activeCats.map(c => `<td class="py-2.5 px-2.5 text-right text-amber-300 border-r border-slate-800">${fmt(colTotals[c])}</td>`).join('')}
-          <td class="py-2.5 px-3 text-right bg-brand-900 text-amber-300">${fmt(grandTotal)}</td>
-        </tr>
-        <tr class="bg-slate-800 text-slate-200">
-          <td colspan="2" class="py-2 px-3 uppercase text-[10px]">Persentase</td>
-          ${activeCats.map(c => `<td class="py-2 px-2.5 text-right text-[10px] border-r border-slate-700">${((colTotals[c] / safeGrand) * 100).toFixed(1).replace('.', ',')}%</td>`).join('')}
-          <td class="py-2 px-3 text-right text-[10px] text-emerald-300">100,0%</td>
-        </tr>`;
-    }
-
-    window.addEventListener('DOMContentLoaded', () => { lucide.createIcons(); reloadDatabase(false); });
   </script>
+
 </body>
+
 </html>
