@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SIDAPEM HST — Dashboard Data Pemilih</title>
+  <link rel="icon" type="image/png" href="logo.png" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -80,9 +81,7 @@
       <div class="flex flex-col flex-1 overflow-hidden">
         <div class="px-5 py-5 border-b border-white/10 flex items-center justify-between">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-700 to-red-950 border border-amber-400/40 flex items-center justify-center shadow">
-              <i data-lucide="vote" class="w-5 h-5 text-amber-300"></i>
-            </div>
+            <img src="logo.png" alt="Logo KPU HST" class="w-10 h-10 rounded-full object-contain bg-white/95 p-0.5 shadow border border-amber-400/50 shrink-0" />
             <div>
               <div class="flex items-center gap-1.5">
                 <span class="font-extrabold text-sm tracking-tight text-white">SIDAPEM</span>
@@ -195,7 +194,7 @@
     <div class="flex-1 flex flex-col min-w-0">
       <header id="mobile-header" class="lg:hidden sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 flex items-center justify-between">
         <button onclick="toggleSidebar()" class="p-1.5 rounded-lg hover:bg-slate-100"><i data-lucide="menu" class="w-5 h-5"></i></button>
-        <span class="font-extrabold text-sm text-slate-900">SIDAPEM <span class="text-brand-800">HST</span></span>
+        <span class="inline-flex items-center gap-2 font-extrabold text-sm text-slate-900"><img src="logo.png" alt="Logo KPU HST" class="w-6 h-6 rounded-full object-contain shrink-0" />SIDAPEM <span class="text-brand-800">HST</span></span>
         <button onclick="window.print()" class="p-1.5 rounded-lg hover:bg-slate-100"><i data-lucide="printer" class="w-5 h-5"></i></button>
       </header>
 
@@ -818,6 +817,13 @@
         </div>
 
       </section>
+
+      <footer class="mt-auto border-t border-slate-200 bg-white/95 px-4 sm:px-6 lg:px-8 py-4">
+        <div class="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+          <img src="footer.png" alt="RENDATIN HST — Komisi Pemilihan Umum Kabupaten Hulu Sungai Tengah" class="h-10 sm:h-12 w-auto object-contain" />
+          <p class="text-[11px] text-slate-500 text-center sm:text-right">© 2026 KPU Kabupaten Hulu Sungai Tengah • SIDAPEM HST</p>
+        </div>
+      </footer>
     </div>
   </div>
 
