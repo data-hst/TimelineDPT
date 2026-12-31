@@ -798,6 +798,25 @@
             </div>
           </div>
         </div>
+
+        <!-- TABEL MATRIKS REKAPITULASI DISABILITAS (KECAMATAN x RAGAM) -->
+        <div class="card overflow-hidden">
+          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Matriks Rekapitulasi Pemilih Disabilitas per Kecamatan &amp; Ragam</h3>
+              <p id="dis-matrix-note" class="text-xs text-slate-500">Menampilkan rincian seluruh ragam disabilitas per kecamatan beserta jumlah total</p>
+            </div>
+            <span id="dis-matrix-badge" class="text-[11px] font-bold text-brand-800 bg-brand-50 px-3 py-1 rounded-full self-start sm:self-auto">-</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-[11px] border-collapse tabular-nums">
+              <thead id="dis-matrix-thead"></thead>
+              <tbody id="dis-matrix-tbody" class="divide-y divide-slate-100"></tbody>
+              <tfoot id="dis-matrix-tfoot" class="text-[11px] font-extrabold"></tfoot>
+            </table>
+          </div>
+        </div>
+
       </section>
     </div>
   </div>
@@ -1932,6 +1951,106 @@ function reloadDatabase(notify) {
           <td class="py-2.5 px-2 text-right text-rose-300">${fmt(kecRows.reduce((s, r) => s + r.p, 0))}</td>
           <td class="py-2.5 px-2 text-right text-amber-300">${fmt(kecRows.reduce((s, r) => s + r.total, 0))}</td>
           <td class="py-2.5 px-2.5 text-right">100%</td>
+        </tr>`;
+
+      renderDisabilitasMatrix(stage, cats, stageObj);
+    }
+
+    function renderDisabilitasMatrix(stage, cats, stageObj) {
+      const thead = document.getElementById('dis-matrix-thead');
+      const tbody = document.getElementById('dis-matrix-tbody');
+      const tfoot = document.getElementById('dis-matrix-tfoot');
+      const badge = document.getElementById('dis-matrix-badge');
+      const note = document.getElementById('dis-matrix-note');
+      if (!thead || !tbody || !tfoot) return;
+
+      const kecs = state.data.wilayah.length
+        ? state.data.wilayah
+        : ['BARABAI','BATANG ALAI SELATAN','BATANG ALAI TIMUR','BATANG ALAI UTARA','BATU BENAWA','HANTAKAN','HARUYAN','LABUAN AMAS SELATAN','LABUAN AMAS UTARA','LIMPASU','PANDAWAN'];
+
+      const stageKec = state.data.disabilitasKec?.[stage] || {};
+      const activeCats = cats.length ? cats : ['Disabilitas Sensorik', 'Rungu', 'Wicara', 'Fisik', 'Intelektual', 'Mental'];
+      const pemilihMap = getStageKecPemilihMap(stage);
+      const weights = kecs.map(k => pemilihMap.get(k)?.total || 0);
+      const hasWeights = weights.some(v => v > 0);
+      const effWeights = hasWeights ? weights : kecs.map(() => 1);
+      const wSum = effWeights.reduce((a, b) => a + b, 0) || kecs.length;
+
+      const colMaps = {};
+      let directCount = 0;
+
+      activeCats.forEach(cat => {
+        const direct = stageKec[cat];
+        const directSum = direct ? kecs.reduce((s, k) => s + (num(direct[k]?.total) || (num(direct[k]?.l) + num(direct[k]?.p))), 0) : 0;
+        if (direct && directSum > 0) {
+          const m = {};
+          kecs.forEach(k => {
+            m[k] = num(direct[k]?.total) || (num(direct[k]?.l) + num(direct[k]?.p));
+          });
+          colMaps[cat] = { direct: true, map: m };
+          directCount++;
+        } else {
+          const tot = num(stageObj[cat]?.total) || (num(stageObj[cat]?.l) + num(stageObj[cat]?.p));
+          const m = {};
+          let acc = 0;
+          kecs.forEach((k, i) => {
+            const val = (i === kecs.length - 1) ? Math.max(0, tot - acc) : Math.round((tot * effWeights[i]) / wSum);
+            acc += val;
+            m[k] = val;
+          });
+          colMaps[cat] = { direct: false, map: m };
+        }
+      });
+
+      if (badge) badge.textContent = `${stage} • ${activeCats.length} Ragam`;
+      if (note) {
+        note.textContent = directCount === activeCats.length
+          ? `Rekap langsung per kecamatan (${stage}) — 11 Kecamatan HST`
+          : `Sebagian kolom dihitung proporsional dari total tahapan (${stage}) — lengkapi kolom kecamatan di sheet dpt_disabilitas untuk angka murni`;
+      }
+
+      thead.innerHTML = `
+        <tr class="bg-brand-900 text-white text-[10px] uppercase">
+          <th class="py-2.5 px-2.5 text-center border-r border-white/15">No</th>
+          <th class="py-2.5 px-3 border-r border-white/15 whitespace-nowrap">Kecamatan</th>
+          ${activeCats.map(c => `<th class="py-2.5 px-2.5 text-right border-r border-white/15 whitespace-nowrap">${c}</th>`).join('')}
+          <th class="py-2.5 px-3 text-right bg-slate-900 text-amber-300 whitespace-nowrap">Jumlah</th>
+        </tr>`;
+
+      const colTotals = {};
+      activeCats.forEach(c => colTotals[c] = 0);
+      let grandTotal = 0;
+
+      tbody.innerHTML = kecs.map((kec, i) => {
+        let rowSum = 0;
+        const cells = activeCats.map(c => {
+          const v = colMaps[c]?.map?.[kec] || 0;
+          rowSum += v;
+          colTotals[c] += v;
+          const styleCls = colMaps[c]?.direct ? 'text-slate-800' : 'italic text-slate-500';
+          return `<td class="py-2 px-2.5 text-right border-r border-slate-100 ${styleCls}">${fmt(v)}</td>`;
+        }).join('');
+        grandTotal += rowSum;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-2.5 text-center text-slate-500 border-r border-slate-100">${i + 1}</td>
+            <td class="py-2 px-3 font-bold text-slate-900 border-r border-slate-100 whitespace-nowrap">${kec}</td>
+            ${cells}
+            <td class="py-2 px-3 text-right font-extrabold text-brand-900 bg-slate-50">${fmt(rowSum)}</td>
+          </tr>`;
+      }).join('');
+
+      const safeGrand = grandTotal || 1;
+      tfoot.innerHTML = `
+        <tr class="bg-slate-950 text-white">
+          <td colspan="2" class="py-2.5 px-3 uppercase">JUMLAH</td>
+          ${activeCats.map(c => `<td class="py-2.5 px-2.5 text-right text-amber-300 border-r border-slate-800">${fmt(colTotals[c])}</td>`).join('')}
+          <td class="py-2.5 px-3 text-right bg-brand-900 text-amber-300">${fmt(grandTotal)}</td>
+        </tr>
+        <tr class="bg-slate-800 text-slate-200">
+          <td colspan="2" class="py-2 px-3 uppercase text-[10px]">Persentase</td>
+          ${activeCats.map(c => `<td class="py-2 px-2.5 text-right text-[10px] border-r border-slate-700">${((colTotals[c] / safeGrand) * 100).toFixed(1).replace('.', ',')}%</td>`).join('')}
+          <td class="py-2 px-3 text-right text-[10px] text-emerald-300">100,0%</td>
         </tr>`;
     }
 
