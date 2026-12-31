@@ -538,14 +538,37 @@
           </div>
           <input id="arsip-search" type="text" oninput="renderArsipView()" placeholder="Cari judul atau nomor dokumen..." class="px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs w-full md:w-64" />
         </div>
-        <div class="card overflow-hidden">
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs sm:text-sm">
-              <thead class="bg-brand-900 text-white text-[11px] uppercase">
-                <tr><th class="py-3 px-4">Kategori Arsip</th><th class="py-3 px-4">Jenis Dokumen</th><th class="py-3 px-4">Periode</th><th class="py-3 px-4">Judul Dokumen</th><th class="py-3 px-4">Nomor</th><th class="py-3 px-4">Tanggal</th><th class="py-3 px-4 text-center">Tautan</th></tr>
-              </thead>
-              <tbody id="arsip-tbody" class="divide-y divide-slate-100"></tbody>
-            </table>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div class="lg:col-span-5 card overflow-hidden flex flex-col">
+            <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">Daftar Jenis &amp; Dokumen</h3>
+                <p id="arsip-list-count" class="text-[11px] text-slate-500">0 dokumen</p>
+              </div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-brand-800 bg-brand-50 px-2 py-0.5 rounded-md">Klik untuk preview</span>
+            </div>
+            <div id="arsip-list" class="divide-y divide-slate-100 max-h-[600px] overflow-y-auto"></div>
+          </div>
+
+          <div class="lg:col-span-7 card overflow-hidden flex flex-col lg:sticky lg:top-6">
+            <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/70">
+              <div class="min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-brand-800">Live Preview Dokumen</p>
+                <h3 id="arsip-preview-title" class="text-sm font-extrabold text-slate-900 truncate">Pilih dokumen di sebelah kiri</h3>
+                <p id="arsip-preview-meta" class="text-[11px] text-slate-500 truncate">-</p>
+              </div>
+              <div id="arsip-preview-actions" class="flex items-center gap-2 shrink-0"></div>
+            </div>
+            <div class="relative w-full h-[540px] bg-slate-100 flex items-center justify-center">
+              <div id="arsip-preview-empty" class="text-center p-6 space-y-2">
+                <div class="w-12 h-12 rounded-2xl bg-slate-200 text-slate-500 mx-auto flex items-center justify-center">
+                  <i data-lucide="file-text" class="w-6 h-6"></i>
+                </div>
+                <p class="text-sm font-bold text-slate-700">Belum ada dokumen dipilih</p>
+                <p class="text-xs text-slate-500">Klik salah satu dokumen pada panel kiri untuk menampilkan pratinjau langsung di sini.</p>
+              </div>
+              <iframe id="arsip-preview-frame" src="" class="hidden w-full h-full border-0 bg-white" allow="autoplay"></iframe>
+            </div>
           </div>
         </div>
       </section>
@@ -846,6 +869,65 @@
       }
     };
     const fmt = (n) => new Intl.NumberFormat('id-ID').format(Math.round(Number(n) || 0));
+
+    const valueLabelPlugin = {
+      id: 'sidapemValueLabels',
+      afterDatasetsDatasetsDraw: null,
+      afterDatasetsDraw(chart, args, opts) {
+        if (opts && opts.enabled === false) return;
+        const { ctx } = chart;
+        ctx.save();
+        const type = chart.config.type;
+        if (type === 'doughnut' || type === 'pie') {
+          const meta = chart.getDatasetMeta(0);
+          const ds = chart.data.datasets[0];
+          const total = (ds.data || []).reduce((a, b) => a + (Number(b) || 0), 0) || 1;
+          (meta.data || []).forEach((arc, i) => {
+            const val = Number(ds.data[i] || 0);
+            const pct = (val / total) * 100;
+            if (pct < 4.5) return;
+            const pos = arc.tooltipPosition();
+            ctx.font = '700 10px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#ffffff';
+            ctx.shadowColor = 'rgba(15,23,42,0.45)';
+            ctx.shadowBlur = 3;
+            ctx.fillText(`${pct.toFixed(1).replace('.', ',')}%`, pos.x, pos.y);
+            ctx.shadowBlur = 0;
+          });
+          ctx.restore();
+          return;
+        }
+        chart.data.datasets.forEach((ds, dIdx) => {
+          if (ds.showLabel === false) return;
+          const meta = chart.getDatasetMeta(dIdx);
+          if (!meta || meta.hidden) return;
+          const isLine = (ds.type || type) === 'line';
+          ctx.font = isLine ? '700 10px Inter, sans-serif' : '700 10px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          (meta.data || []).forEach((el, i) => {
+            const val = Number(ds.data[i]);
+            if (!Number.isFinite(val) || val === 0) return;
+            const label = fmt(val);
+            const x = el.x;
+            let y = el.y - (isLine ? 9 : 6);
+            if (isLine && dIdx > 0) y -= 12;
+            ctx.fillStyle = isLine ? '#7f1d1d' : '#0f172a';
+            ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+            ctx.lineWidth = 3;
+            ctx.strokeText(label, x, y);
+            ctx.fillText(label, x, y);
+          });
+        });
+        ctx.restore();
+      }
+    };
+    if (typeof Chart !== 'undefined') {
+      Chart.register(valueLabelPlugin);
+    }
+
     const num = (v) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); return Number.isFinite(n) ? n : 0; };
     const normYear = (v) => { const m = String(v ?? '').trim().match(/\b(20\d{2})\b/); return m ? m[1] : String(v ?? '').trim(); };
 
@@ -866,7 +948,10 @@
       const willOpen = el.classList.contains('hidden');
       el.classList.toggle('hidden', !willOpen);
       if (chev) chev.classList.toggle('rotate-90', willOpen);
-      if (group === 'pdpb') { openPdpbMode('tw'); return; }
+      if (group === 'pdpb') {
+        if (willOpen) openPdpbMode(state.pdpbMode || 'tw');
+        return;
+      }
       switchView(group, false);
     }
     function toggleSubNode(nodeKey) {
@@ -1239,10 +1324,39 @@ function reloadDatabase(notify) {
       if (canvas && typeof Chart !== 'undefined') {
         const labels = validPeriods.map(p => p.label), vals = validPeriods.map(p => p.total);
         if (state.charts.homeTrend) state.charts.homeTrend.destroy();
+        const hCtx = canvas.getContext('2d');
+        const hGrad = hCtx.createLinearGradient(0, 0, 0, 290);
+        hGrad.addColorStop(0, 'rgba(127, 29, 29, 0.28)');
+        hGrad.addColorStop(1, 'rgba(127, 29, 29, 0.01)');
         state.charts.homeTrend = new Chart(canvas, {
-          type: 'bar',
-          data: { labels, datasets: [{ label: 'Total Pemilih', data: vals, backgroundColor: labels.map((_, idx) => idx === labels.length - 1 ? '#7f1d1d' : '#0f172a'), borderRadius: 8, maxBarThickness: 46 }] },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: false } } }
+          type: 'line',
+          data: {
+            labels,
+            datasets: [{
+              label: 'Total Pemilih',
+              data: vals,
+              borderColor: '#7f1d1d',
+              backgroundColor: hGrad,
+              fill: true,
+              tension: 0.42,
+              borderWidth: 3,
+              pointRadius: 5,
+              pointHoverRadius: 7,
+              pointBackgroundColor: '#ffffff',
+              pointBorderColor: '#7f1d1d',
+              pointBorderWidth: 2.5
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            layout: { padding: { top: 24, right: 16, left: 6 } },
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` ${fmt(c.parsed.y)} pemilih` } } },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: '#475569', font: { size: 11, weight: '600' } } },
+              y: { beginAtZero: false, grid: { color: 'rgba(148,163,184,0.18)' }, ticks: { color: '#64748b', callback: (v) => fmt(v) } }
+            }
+          }
         });
       }
     }
@@ -1341,7 +1455,33 @@ function reloadDatabase(notify) {
         }
       }
       if (state.charts.pdpbCombo) state.charts.pdpbCombo.destroy();
-      state.charts.pdpbCombo = new Chart(document.getElementById('pdpbComboChart'), { data: { labels: grouped.map(g => `${g.tw} ${yr}`), datasets: [{ type: 'bar', label: 'Baru (+)', data: grouped.map(g => g.baru), yAxisID: 'yR', backgroundColor: '#10b981', borderRadius: 6 }, { type: 'bar', label: 'TMS (-)', data: grouped.map(g => g.tms), yAxisID: 'yR', backgroundColor: '#f43f5e', borderRadius: 6 }, { type: 'line', label: 'Pemilih Akhir', data: grouped.map(g => g.akhir), yAxisID: 'yL', borderColor: '#7f1d1d', tension: 0.35, borderWidth: 2.5 }] }, options: { responsive: true, maintainAspectRatio: false, scales: { yL: { position: 'left' }, yR: { position: 'right', grid: { display: false } } } } });
+      const pCanvas = document.getElementById('pdpbComboChart');
+      const pCtx = pCanvas.getContext('2d');
+      const gBaru = pCtx.createLinearGradient(0, 0, 0, 320);
+      gBaru.addColorStop(0, '#10b981'); gBaru.addColorStop(1, '#34d399');
+      const gTms = pCtx.createLinearGradient(0, 0, 0, 320);
+      gTms.addColorStop(0, '#f43f5e'); gTms.addColorStop(1, '#fb7185');
+      state.charts.pdpbCombo = new Chart(pCanvas, {
+        data: {
+          labels: grouped.map(g => `${g.tw} ${yr}`),
+          datasets: [
+            { type: 'bar', label: 'Baru (+)', data: grouped.map(g => g.baru), yAxisID: 'yR', backgroundColor: gBaru, borderRadius: 8, maxBarThickness: 38 },
+            { type: 'bar', label: 'TMS (-)', data: grouped.map(g => g.tms), yAxisID: 'yR', backgroundColor: gTms, borderRadius: 8, maxBarThickness: 38 },
+            { type: 'line', label: 'Pemilih Akhir', data: grouped.map(g => g.akhir), yAxisID: 'yL', borderColor: '#7f1d1d', backgroundColor: '#ffffff', tension: 0.42, borderWidth: 3, pointRadius: 5, pointBorderColor: '#7f1d1d', pointBorderWidth: 2.5 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 26, right: 8, left: 4 } },
+          plugins: { legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 10, font: { size: 11, weight: '600' } } } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#334155', font: { size: 11, weight: '600' } } },
+            yL: { position: 'left', ticks: { callback: (v) => fmt(v), color: '#7f1d1d' }, grid: { color: 'rgba(148,163,184,0.16)' } },
+            yR: { position: 'right', grid: { display: false }, ticks: { callback: (v) => fmt(v), color: '#475569' } }
+          }
+        }
+      });
       const rTitle = document.getElementById('pdpb-rincian-title');
       if (rTitle) rTitle.textContent = `Rincian Rekapitulasi PDPB ${tw === 'ALL' ? 'Semua Triwulan' : tw} Tahun ${yr || '-'}`;
       const kecMap = new Map();
@@ -1523,11 +1663,125 @@ function reloadDatabase(notify) {
       if (state.arsipCat !== 'ALL' && !cats.includes(state.arsipCat)) state.arsipCat = 'ALL';
       catBar.innerHTML = ['ALL', ...cats].map(c => `<button onclick="setArsipCat('${c.replace(/'/g, "\\'")}')" data-arsip-cat="${c}" class="arsip-btn ${state.arsipCat === c ? 'subtab-active' : 'subtab-idle'} px-3.5 py-2 rounded-xl text-xs font-bold transition">${c === 'ALL' ? 'Semua Kategori' : c}</button>`).join('');
     }
+    function toPreviewUrl(rawUrl) {
+      const u = String(rawUrl || '').trim();
+      if (!u) return '';
+      const driveFile = u.match(/drive\.google\.com\/file\/d\/([^\/?#]+)/i);
+      if (driveFile) return `https://drive.google.com/file/d/${driveFile[1]}/preview`;
+      const driveOpen = u.match(/drive\.google\.com\/(?:open|uc)\?.*id=([^&]+)/i);
+      if (driveOpen) return `https://drive.google.com/file/d/${driveOpen[1]}/preview`;
+      const gDoc = u.match(/docs\.google\.com\/(document|spreadsheets|presentation)\/d\/([^\/?#]+)/i);
+      if (gDoc) return `https://docs.google.com/${gDoc[1]}/d/${gDoc[2]}/preview`;
+      return u;
+    }
+    function selectArsipPreview(idx) {
+      const a = (state._arsipRows || [])[idx];
+      if (!a) return;
+      state._arsipSelectedIdx = idx;
+      document.querySelectorAll('.arsip-item-btn').forEach((btn, i) => {
+        btn.className = i === idx
+          ? 'arsip-item-btn w-full text-left p-4 bg-brand-50/70 border-l-4 border-l-brand-800 transition flex items-start justify-between gap-3'
+          : 'arsip-item-btn w-full text-left p-4 hover:bg-slate-50 border-l-4 border-l-transparent transition flex items-start justify-between gap-3';
+      });
+      document.getElementById('arsip-preview-title').textContent = a.judul || 'Dokumen Tanpa Judul';
+      document.getElementById('arsip-preview-meta').textContent = [a.kategori, a.jenisDokumen, a.periode, a.nomor !== '-' ? `No: ${a.nomor}` : '', a.tanggal !== '-' ? a.tanggal : ''].filter(Boolean).join(' • ');
+      const actions = document.getElementById('arsip-preview-actions');
+      if (actions) {
+        actions.innerHTML = a.url ? `<a href="${a.url}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> Buka Tab Baru</a>` : '';
+      }
+      const frame = document.getElementById('arsip-preview-frame');
+      const empty = document.getElementById('arsip-preview-empty');
+      const pUrl = toPreviewUrl(a.url);
+      if (frame && empty) {
+        if (pUrl) {
+          empty.classList.add('hidden');
+          frame.classList.remove('hidden');
+          if (frame.src !== pUrl) frame.src = pUrl;
+        } else {
+          frame.classList.add('hidden');
+          frame.src = '';
+          empty.classList.remove('hidden');
+        }
+      }
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+    function parseArsipDateScore(a) {
+      const raw = String(a?.tanggal || '').trim();
+      const months = {
+        jan: 1, januari: 1, feb: 2, februari: 2, mar: 3, maret: 3, apr: 4, april: 4,
+        mei: 5, may: 5, jun: 6, juni: 6, jul: 7, juli: 7, agu: 8, agustus: 8, aug: 8,
+        sep: 9, september: 9, okt: 10, oktober: 10, oct: 10, nov: 11, nopember: 11, november: 11,
+        des: 12, desember: 12, dec: 12
+      };
+      if (raw && raw !== '-') {
+        const iso = raw.match(/\b(20\d{2})[-/](\d{1,2})[-/](\d{1,2})\b/);
+        if (iso) return Number(iso[1]) * 10000 + Number(iso[2]) * 100 + Number(iso[3]);
+        const dmy = raw.match(/\b(\d{1,2})[-/](\d{1,2})[-/](20\d{2})\b/);
+        if (dmy) return Number(dmy[3]) * 10000 + Number(dmy[2]) * 100 + Number(dmy[1]);
+        const idText = raw.toLowerCase().match(/(\d{1,2})\s+([a-z]+)\s+(20\d{2})/);
+        if (idText && months[idText[2]]) return Number(idText[3]) * 10000 + months[idText[2]] * 100 + Number(idText[1]);
+        const parsed = Date.parse(raw);
+        if (!Number.isNaN(parsed)) {
+          const d = new Date(parsed);
+          return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+        }
+      }
+      const p = String(a?.periode || '').toUpperCase();
+      const yr = Number(normYear(`${raw} ${p}`) || 0);
+      const tw = p.includes('IV') || p.includes('4') ? 4 : p.includes('III') || p.includes('3') ? 3 : p.includes('II') || p.includes('2') ? 2 : p.includes('I') || p.includes('1') ? 1 : 0;
+      return yr * 10000 + tw * 100;
+    }
     function renderArsipView() {
       syncArsipFilters();
       const yr = document.getElementById('arsip-year-select')?.value || 'ALL', jenis = document.getElementById('arsip-jenis-select')?.value || 'ALL', q = (document.getElementById('arsip-search')?.value || '').toLowerCase();
-      const rows = state.data.arsip.filter(a => (state.arsipCat === 'ALL' || a.kategori.toLowerCase() === state.arsipCat.toLowerCase()) && (jenis === 'ALL' || a.jenisDokumen.toLowerCase() === jenis.toLowerCase()) && (yr === 'ALL' || `${a.periode} ${a.tanggal}`.includes(yr)) && (!q || `${a.kategori} ${a.jenisDokumen} ${a.judul} ${a.nomor}`.toLowerCase().includes(q)));
-      document.getElementById('arsip-tbody').innerHTML = rows.length ? rows.map(a => `<tr class="hover:bg-slate-50"><td class="py-2.5 px-4 font-bold text-brand-800">${a.kategori || '-'}</td><td class="py-2.5 px-4 text-slate-700">${a.jenisDokumen || '-'}</td><td class="py-2.5 px-4">${a.periode}</td><td class="py-2.5 px-4 font-semibold">${a.judul}</td><td class="py-2.5 px-4 font-mono text-xs">${a.nomor}</td><td class="py-2.5 px-4">${a.tanggal}</td><td class="py-2.5 px-4 text-center"><a href="${a.url}" target="_blank" class="px-3 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">Buka</a></td></tr>`).join('') : `<tr><td colspan="7" class="py-6 px-4 text-center text-slate-500">Tidak ada arsip di database.</td></tr>`;
+      const rows = state.data.arsip
+        .filter(a => (state.arsipCat === 'ALL' || a.kategori.toLowerCase() === state.arsipCat.toLowerCase()) && (jenis === 'ALL' || a.jenisDokumen.toLowerCase() === jenis.toLowerCase()) && (yr === 'ALL' || `${a.periode} ${a.tanggal}`.includes(yr)) && (!q || `${a.kategori} ${a.jenisDokumen} ${a.judul} ${a.nomor}`.toLowerCase().includes(q)))
+        .sort((a, b) => {
+          const ja = String(a.jenisDokumen || a.kategori || 'ZZZ').trim().toLowerCase();
+          const jb = String(b.jenisDokumen || b.kategori || 'ZZZ').trim().toLowerCase();
+          if (ja !== jb) return ja.localeCompare(jb, 'id');
+          const da = parseArsipDateScore(a), db = parseArsipDateScore(b);
+          if (da !== db) return db - da;
+          return String(b.judul || '').localeCompare(String(a.judul || ''), 'id');
+        });
+      state._arsipRows = rows;
+      const countEl = document.getElementById('arsip-list-count');
+      if (countEl) countEl.textContent = `${fmt(rows.length)} dokumen ditemukan`;
+      const listEl = document.getElementById('arsip-list');
+      if (!listEl) return;
+      if (!rows.length) {
+        listEl.innerHTML = `<div class="p-8 text-center text-xs text-slate-500">Tidak ada arsip yang sesuai dengan filter.</div>`;
+        const frame = document.getElementById('arsip-preview-frame');
+        const empty = document.getElementById('arsip-preview-empty');
+        if (frame) { frame.classList.add('hidden'); frame.src = ''; }
+        if (empty) empty.classList.remove('hidden');
+        document.getElementById('arsip-preview-title').textContent = 'Tidak ada dokumen';
+        document.getElementById('arsip-preview-meta').textContent = '-';
+        document.getElementById('arsip-preview-actions').innerHTML = '';
+        return;
+      }
+      const jenisCounter = {};
+      listEl.innerHTML = rows.map((a, i) => {
+        const jKey = String(a.jenisDokumen || a.kategori || 'Umum').trim().toLowerCase();
+        jenisCounter[jKey] = (jenisCounter[jKey] || 0) + 1;
+        const noUrut = jenisCounter[jKey];
+        return `
+        <button type="button" onclick="selectArsipPreview(${i})" class="arsip-item-btn w-full text-left p-4 hover:bg-slate-50 border-l-4 border-l-transparent transition flex items-start justify-between gap-3">
+          <div class="min-w-0 space-y-1">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="w-5 h-5 rounded-full bg-slate-900 text-white text-[10px] font-extrabold inline-flex items-center justify-center shrink-0">${noUrut}</span>
+              <span class="px-2 py-0.5 rounded bg-brand-50 text-brand-800 text-[10px] font-extrabold uppercase">${a.kategori || 'Arsip'}</span>
+              ${a.jenisDokumen ? `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold">${a.jenisDokumen}</span>` : ''}
+              ${a.periode && a.periode !== '-' ? `<span class="text-[10px] font-semibold text-slate-500">${a.periode}</span>` : ''}
+            </div>
+            <p class="text-xs sm:text-sm font-bold text-slate-900 leading-snug">${a.judul}</p>
+            <p class="text-[11px] text-slate-500 font-mono truncate">${[a.nomor && a.nomor !== '-' ? `No: ${a.nomor}` : '', a.tanggal && a.tanggal !== '-' ? a.tanggal : ''].filter(Boolean).join(' • ') || 'Tanpa nomor / tanggal'}</p>
+          </div>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0 mt-1"></i>
+        </button>`;
+      }).join('');
+      const targetIdx = (typeof state._arsipSelectedIdx === 'number' && state._arsipSelectedIdx < rows.length) ? state._arsipSelectedIdx : 0;
+      selectArsipPreview(targetIdx);
     }
 
     function getStageKecPemilihMap(stage) {
@@ -1675,16 +1929,44 @@ function reloadDatabase(notify) {
       if (state.charts.genStage) state.charts.genStage.destroy();
       state.charts.genStage = new Chart(document.getElementById('genStageChart'), {
         type: 'bar',
-        data: { labels: stages, datasets: [{ label: 'Laki-Laki', data: seriesL, backgroundColor: '#0284c7', borderRadius: 6 }, { label: 'Perempuan', data: seriesP, backgroundColor: '#e11d48', borderRadius: 6 }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true } } }
+        data: {
+          labels: stages,
+          datasets: [
+            { label: 'Laki-Laki', data: seriesL, backgroundColor: '#0284c7', borderRadius: 8, maxBarThickness: 48 },
+            { label: 'Perempuan', data: seriesP, backgroundColor: '#e11d48', borderRadius: 8, maxBarThickness: 48 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 24 } },
+          plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 16, font: { size: 11, weight: '600' } } } },
+          scales: {
+            x: { grid: { display: false } },
+            y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,0.16)' }, ticks: { callback: (v) => fmt(v) } }
+          }
+        }
       });
 
       const activeCats = sortGenCategories(Object.keys(stageObj));
       if (state.charts.genCat) state.charts.genCat.destroy();
+      const genDoughnutVals = activeCats.map(c => num(stageObj[c]?.total) || (num(stageObj[c]?.l) + num(stageObj[c]?.p)));
+      const genDoughnutSum = genDoughnutVals.reduce((a, b) => a + b, 0);
       state.charts.genCat = new Chart(document.getElementById('genCatDoughnut'), {
         type: 'doughnut',
-        data: { labels: activeCats, datasets: [{ data: activeCats.map(c => num(stageObj[c]?.total) || (num(stageObj[c]?.l) + num(stageObj[c]?.p))), backgroundColor: ['#4f46e5','#0284c7','#059669','#d97706','#e11d48','#64748b'], borderWidth: 2, borderColor: '#fff' }] },
-        options: { responsive: true, maintainAspectRatio: false, cutout: '58%', plugins: { legend: { position: 'bottom' } } }
+        data: {
+          labels: activeCats.map((c, i) => `${c} (${fmt(genDoughnutVals[i])})`),
+          datasets: [{ data: genDoughnutVals, backgroundColor: ['#4f46e5','#0284c7','#059669','#d97706','#e11d48','#64748b'], borderWidth: 2.5, borderColor: '#fff', hoverOffset: 6 }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '56%',
+          plugins: {
+            legend: { position: 'bottom', labels: { usePointStyle: true, padding: 12, font: { size: 11, weight: '600' } } },
+            tooltip: { callbacks: { label: (ctx) => { const v = Number(ctx.parsed || 0); const pct = genDoughnutSum ? ((v / genDoughnutSum) * 100).toFixed(1).replace('.', ',') : '0'; return ` ${fmt(v)} (${pct}%)`; } } }
+          }
+        }
       });
 
       const catSum = activeCats.reduce((s, c) => s + (num(stageObj[c]?.total) || (num(stageObj[c]?.l) + num(stageObj[c]?.p))), 0) || 1;
@@ -1905,15 +2187,43 @@ function reloadDatabase(notify) {
       if (state.charts.disStage) state.charts.disStage.destroy();
       state.charts.disStage = new Chart(document.getElementById('disStageChart'), {
         type: 'bar',
-        data: { labels: stages, datasets: [{ label: 'Laki-Laki', data: seriesL, backgroundColor: '#0284c7', borderRadius: 6 }, { label: 'Perempuan', data: seriesP, backgroundColor: '#e11d48', borderRadius: 6 }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true } } }
+        data: {
+          labels: stages,
+          datasets: [
+            { label: 'Laki-Laki', data: seriesL, backgroundColor: '#0284c7', borderRadius: 8, maxBarThickness: 48 },
+            { label: 'Perempuan', data: seriesP, backgroundColor: '#e11d48', borderRadius: 8, maxBarThickness: 48 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 24 } },
+          plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 16, font: { size: 11, weight: '600' } } } },
+          scales: {
+            x: { grid: { display: false } },
+            y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,0.16)' }, ticks: { callback: (v) => fmt(v) } }
+          }
+        }
       });
 
       if (state.charts.disD) state.charts.disD.destroy();
+      const disDoughnutVals = cats.map(c => num(stageObj[c]?.total) || (num(stageObj[c]?.l) + num(stageObj[c]?.p)));
+      const disDoughnutSum = disDoughnutVals.reduce((a, b) => a + b, 0);
       state.charts.disD = new Chart(document.getElementById('disDoughnut'), {
         type: 'doughnut',
-        data: { labels: cats, datasets: [{ data: cats.map(c => num(stageObj[c]?.total) || (num(stageObj[c]?.l) + num(stageObj[c]?.p))), backgroundColor: ['#7f1d1d','#0284c7','#d97706','#059669','#4f46e5','#e11d48'], borderWidth: 2, borderColor: '#fff' }] },
-        options: { responsive: true, maintainAspectRatio: false, cutout: '58%', plugins: { legend: { position: 'bottom' } } }
+        data: {
+          labels: cats.map((c, i) => `${c} (${fmt(disDoughnutVals[i])})`),
+          datasets: [{ data: disDoughnutVals, backgroundColor: ['#7f1d1d','#0284c7','#d97706','#059669','#4f46e5','#e11d48'], borderWidth: 2.5, borderColor: '#fff', hoverOffset: 6 }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '56%',
+          plugins: {
+            legend: { position: 'bottom', labels: { usePointStyle: true, padding: 12, font: { size: 11, weight: '600' } } },
+            tooltip: { callbacks: { label: (ctx) => { const v = Number(ctx.parsed || 0); const pct = disDoughnutSum ? ((v / disDoughnutSum) * 100).toFixed(1).replace('.', ',') : '0'; return ` ${fmt(v)} (${pct}%)`; } } }
+          }
+        }
       });
 
       const catSum = cats.reduce((s, c) => s + (num(stageObj[c]?.total) || (num(stageObj[c]?.l) + num(stageObj[c]?.p))), 0) || 1;
